@@ -205,11 +205,12 @@ function build() {
 const put = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
 function render() {
   if (!V || !G) return; const m = my(), hit = win && win.name ? win.hit : null, mark = c => hit ? hit.includes(c) ? 'hit' : 'dim' : '';
+  const made = spy && V.dealt ? G.pl.map((_, i) => V.live[i] && spy[i]?.length ? E.score(spy[i].concat(V.board)) : -1) : null, top = made ? Math.max(...made) : 0; // 탈락자 관전: 지금 맞은 족보
   G.pl.forEach((p, i) => { const el = seatEl(i); if (!el) return; const inn = V.dealt && V.live[i], open = V.dealt && V.rev[i] && G.hole[i]?.[0] >= 0, see = !open && inn && i !== m && spy?.[i]?.length > 0, up = open || see, hc2 = open ? G.hole[i] : see ? spy[i] : [];
     el.className = 'seat' + (V.turn === i ? ' turn' : '') + (V.place[i] > 1 ? ' out' : '') + (V.dealt && !V.live[i] && !up ? ' fold' : '') + (see ? ' spy' : '');
     put(el.querySelector('.av'), face(p.av, moods[i] || (V.place[i] > 1 ? 'x' : ''))); el.querySelector('.stk').textContent = V.place[i] > 1 ? V.place[i] + '등' : won(V.st[i]);
     const hc = el.querySelector('.hc'); if (V.phase !== 'draw') { const ox = el.offsetLeft; hc.className = 'hc' + (i === m ? '' : (up ? ' up' : '') + (ox < 70 ? ' L' : ox > $('stage').offsetWidth - 70 ? ' R' : '') + (el.offsetTop < $('stage').offsetHeight * .16 ? ' T' : '')); put(hc, i === m ? '' : up ? hc2.map(c => card(c, mark(c))).join('') : inn ? card(-1) + card(-1) : ''); }
-    let x = ''; if (V.btn === i) x += '<div class="db">D</div>'; const t = tags[i]; if (t) x += `<div class="tag ${t[1]}">${esc(t[0])}</div>`; if (eq && eq[i] != null) x += `<div class="eq">${eq[i]}%</div>`;
+    let x = ''; if (V.btn === i) x += '<div class="db">D</div>'; const t = tags[i]; if (t) x += `<div class="tag ${t[1]}">${esc(t[0])}</div>`; if (made && made[i] >= 0) x += `<div class="mk ${made[i] === top ? 'top' : ''}">${E.handName(made[i])}</div>`; if (eq && eq[i] != null) x += `<div class="eq">${eq[i]}%</div>`;
     let z = el.querySelector('.xt'); if (!z) { z = document.createElement('div'); z.className = 'xt'; el.append(z); } put(z, x);
     put(betEl(i) !== el ? betEl(i) : null, V.bets[i] ? pile(V.bets[i], E.LEVELS[V.lvl][1]) + `<b>${won(V.bets[i])}</b>` : ''); });
   put($('pot'), V.pot ? pile(V.pot, E.LEVELS[V.lvl][1]) + `<b>${won(V.pot)}</b>` : ''); put($('bd'), V.board.map(c => card(c, mark(c))).join(''));
