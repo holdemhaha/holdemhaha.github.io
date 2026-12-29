@@ -65,7 +65,7 @@ const card = (c, cls = '') => c == null || c < 0 ? `<div class="card bk ${cls}">
 /* ── 상태 ── */
 const me = LS.get('id') || uid(); LS.set('id', me);
 let prof = LS.get('prof') || { name: '', av: Math.random() * 8 | 0 }, conf = LS.get('conf') || { min: 1, sec: 10 };
-let code = '', host = false, solo = false, lob = { pl: [], ...conf }, G = null, V = null, hole = null, q = [], busy = false, raising = false, rto = 0, auto = false, turnAt = 0, paused = false, win = null, tags = [], moods = [], eq = null, seen = {}, lastHost = 0, tok = 0, HS = null;
+let code = '', host = false, solo = false, lob = { pl: [], ...conf }, G = null, V = null, hole = null, spy = null, q = [], busy = false, raising = false, rto = 0, auto = false, turnAt = 0, paused = false, win = null, tags = [], moods = [], eq = null, seen = {}, lastHost = 0, tok = 0, HS = null;
 const online = !window.claude && !/claudeusercontent|claude\.(ai|com)/.test(location.hostname) && /^https?:$/.test(location.protocol);
 const my = () => G ? G.pl.findIndex(p => p.id === me) : -1;
 const scr = id => { for (const s of ['home', 'lobby', 'game']) $(s).hidden = s !== id; if (id !== 'game') for (const s of document.querySelectorAll('.sheet,.pan')) s.hidden = true; };
@@ -110,7 +110,7 @@ function recv(o) {
     else if (o.t === 'show' && HS) hostDo(E.show(HS, HS.pl.findIndex(p => p.id === o.from)), true);
     return;
   }
-  if (o.t === 'st') { lastHost = Date.now(); netUI(); paused = o.pz; if (o.lob) lob = o.lob; if (o.lvAt != null) lvEnd = Date.now() + o.lvAt; if (o.S) take(o.S, o.holes?.[me]); else if (!o.beat) { G = null; lobby(); } }
+  if (o.t === 'st') { lastHost = Date.now(); netUI(); paused = o.pz; if (o.lob) lob = o.lob; if (o.lvAt != null) lvEnd = Date.now() + o.lvAt; if (o.S) take(o.S, o.holes?.[me], o.all); else if (!o.beat) { G = null; lobby(); } }
 }
 function join(o) {
   const name = String(o.name || '친구').slice(0, 8), av = (o.av | 0) & 7, p = { id: o.from, name, av }, ex = lob.pl.find(x => x.id === o.from);
@@ -125,10 +125,10 @@ let pausedAt = 0, lvEnd = 0;
 const levelLeft = S => S.start + (S.lvl + 1) * S.cfg.min * 60e3 - elapsed();
 function push(beat) {
   if (!host) return; const o = { t: 'st', pz: paused, beat: !!beat, lob };
-  if (HS) { o.lvAt = levelLeft(HS); o.S = red(HS); o.holes = {}; HS.pl.forEach((p, i) => { if (!p.bot && p.id !== me && HS.hole[i].length) o.holes[p.id] = HS.hole[i]; }); }
+  if (HS) { o.lvAt = levelLeft(HS); o.S = red(HS); o.holes = {}; HS.pl.forEach((p, i) => { if (!p.bot && p.id !== me && HS.hole[i].length) o.holes[p.id] = HS.hole[i]; if (!p.bot && p.id !== me && HS.place[i] > 1) o.all = HS.hole; }); }
   Net.send(o); if (!solo && !beat) LS.set('host', { code, S: HS, lob, at: Date.now() });
 }
-function hostDo(S, quiet) { if (!S) return; HS = S; if (!quiet) tok++; push(); lvEnd = Date.now() + levelLeft(S); take(red(S), S.hole[my0()]); }
+function hostDo(S, quiet) { if (!S) return; HS = S; if (!quiet) tok++; push(); lvEnd = Date.now() + levelLeft(S); take(red(S), S.hole[my0()], S.hole); }
 const my0 = () => HS.pl.findIndex(p => p.id === me);
 function startGame() { if (lob.pl.length < 2) return; tok++; auto = false; hostDo(E.newGame(lob.pl, { min: lob.min, sec: lob.sec, fast: lob.sec <= 10 }, Date.now())); }
 function drive() { // 애니메이션이 끝난 뒤 다음 진행을 예약
@@ -144,29 +144,31 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { he
 let wl; const lockOn = async () => { try { if (G && !document.hidden) wl = await navigator.wakeLock?.request('screen'); } catch {} };
 
 /* ── 받은 상태를 순서대로 연출 ── */
-function take(S, h) {
+const outNow = S => { const i = S.pl.findIndex(p => p.id === me); return i >= 0 && S.place[i] > 1; };
+function take(S, h, all) { // all: 전원의 패. 탈락한 사람만 관전용으로 쓴다
+  const y = all && outNow(S) ? all : null;
   const L = q.length ? q[q.length - 1].S : G; if (L && (L.g === S.g ? S.v <= L.v : S.t < L.t)) { if (h && L.v === S.v && !hole?.length) hole = h; return; }
-  const jump = !G || G.g === S.g && S.v > (L?.v || 0) + 3; q.push({ S, h, jump }); if (!busy) play();
+  const jump = !G || G.g === S.g && S.v > (L?.v || 0) + 3; q.push({ S, h, y, jump }); if (!busy) play();
 }
 async function play() {
   busy = true;
   while (q.length) {
-    const { S, h, jump } = q.shift(), fresh = !G || G.g !== S.g; if (fresh) { $('over').hidden = true; tags = []; win = null; eq = null; hole = null; }
+    const { S, h, y, jump } = q.shift(), fresh = !G || G.g !== S.g; if (fresh) { $('over').hidden = true; tags = []; win = null; eq = null; hole = spy = null; }
     G = S; if ($('game').hidden) { scr('game'); lockOn(); } raising = false; if (fresh || jump || $('seats').dataset.n !== seatKey()) build();
-    if (jump && !(fresh && S.phase === 'draw')) { hole = h || null; V = S.ev[S.ev.length - 1]?.v; render(); }
-    else for (const e of S.ev) { try { await step(e, S, h); } catch (x) { console.error(x); } }
-    V = S.ev[S.ev.length - 1]?.v || V; hole = h || null;
+    if (jump && !(fresh && S.phase === 'draw')) { hole = h || null; spy = y; V = S.ev[S.ev.length - 1]?.v; render(); }
+    else for (const e of S.ev) { try { await step(e, S, h, y); } catch (x) { console.error(x); } }
+    V = S.ev[S.ev.length - 1]?.v || V; hole = h || null; spy = y;
   }
   busy = false; turnAt = Date.now(); render(); controls(true);
   if (G.phase === 'over') setTimeout(() => G && G.phase === 'over' && finish(), 1600); drive();
 }
 const nm = p => G.pl[p]?.name || '', T = ms => sleep(q.length ? ms * .3 : G.cfg.fast ? ms * .7 : ms);
-async function step(e, S, h) {
+async function step(e, S, h, y) {
   const old = V; V = e.v; const el = p => seatEl(p), pot = $('pot');
   if (e.t === 'draw') { render(); G.pl.forEach((_, i) => { const x = el(i)?.querySelector('.hc'); if (x) { x.className = 'hc up'; x.innerHTML = card(e.c[i], 'flip'); } }); SFX.flip(); msg('하이카드로 버튼 정하기'); await sleep(1500); msg(nm(e.v.btn) + ' 버튼'); SFX.turn(); render(); return sleep(900); }
-  if (e.t === 'hand') { hole = null; win = null; eq = null; tags = []; moods = []; $('game').classList.remove('hot'); msg(''); render(); if (e.up) { SFX.up(); const [a, b] = E.LEVELS[e.v.lvl]; banner(`블라인드 업! ${won(a)}/${won(b)}`, 1, 1300); await T(1000); } return; }
+  if (e.t === 'hand') { hole = spy = null; win = null; eq = null; tags = []; moods = []; $('game').classList.remove('hot'); msg(''); render(); if (e.up) { SFX.up(); const [a, b] = E.LEVELS[e.v.lvl]; banner(`블라인드 업! ${won(a)}/${won(b)}`, 1, 1300); await T(1000); } return; }
   if (e.t === 'post') { render(); [e.v.sb, e.v.bb].forEach(p => old.st[p] !== e.v.st[p] && chips(el(p), betEl(p), 2)); SFX.chip(); return T(350); }
-  if (e.t === 'deal') { const L = S.pl.map((_, i) => i).filter(i => e.v.live[i]); let k = 0; for (let r = 0; r < 2; r++) for (const i of L) { const d = k++ * 55; fly(card(-1).replace('class="card', 'style="--cw:30px" class="card'), $('bd'), i === my() ? $('hole') : el(i), 260, d, 200); setTimeout(SFX.card, d); } V = { ...e.v, dealt: false }; render(); await sleep(calm ? 0 : k * 55 + 200); V = e.v; hole = h || null; render(); if (hole) $('hole').querySelectorAll('.card').forEach(c => c.classList.add('flip')); return; }
+  if (e.t === 'deal') { const L = S.pl.map((_, i) => i).filter(i => e.v.live[i]); let k = 0; for (let r = 0; r < 2; r++) for (const i of L) { const d = k++ * 55; fly(card(-1).replace('class="card', 'style="--cw:30px" class="card'), $('bd'), i === my() ? $('hole') : el(i), 260, d, 200); setTimeout(SFX.card, d); } V = { ...e.v, dealt: false }; render(); await sleep(calm ? 0 : k * 55 + 200); V = e.v; hole = h || null; spy = y; render(); if (hole) $('hole').querySelectorAll('.card').forEach(c => c.classList.add('flip')); return; }
   if (e.t === 'act') {
     const N = { fold: ['폴드', 'f'], check: ['체크', ''], call: ['콜 ' + won(e.amt), ''], bet: ['벳 ' + won(e.amt), 'r'], raise: ['레이즈 ' + won(e.amt), 'r'], allin: ['올인!', 'a'] }[e.k]; tags[e.p] = N; if (e.k === 'allin') moods[e.p] = 'cool'; render();
     if (e.k === 'fold') { SFX.fold(); fly(card(-1).replace('class="card', 'style="--cw:26px" class="card'), el(e.p), $('bd'), 320, 0, 160); } else if (e.k === 'check') SFX.check(); else { chips(el(e.p), betEl(e.p), e.k === 'allin' ? 9 : 4); SFX.chip(); }
@@ -184,7 +186,6 @@ async function step(e, S, h) {
     if (e.cat >= 6) { banner(e.name + '!', 1, 1700); SFX.big(); confetti(160); } else if (mine) { SFX.win(); if (e.amt >= 4000) confetti(70); } else if (G.pl[my()] && e.v.allin && !e.v.st[my()] && e.name) SFX.lose();
     return T(e.name ? 1700 : 900);
   }
-  if (e.t === 'open') { eq = null; G.pl.forEach((_, i) => { if (S.hole[i].length && e.names[i]) tags[i] = [e.names[i], win?.w.includes(i) ? 'r' : e.v.live[i] ? '' : 'f']; }); render(); SFX.flip(); return T(2200); }
   if (e.t === 'end') { $('game').classList.remove('hot'); eq = null; render(); if (e.bust.length) { banner(e.bust.map(nm).join(', ') + ' 탈락', 1, 1300); if (e.bust.includes(my())) SFX.lose(); return T(1100); } return; }
   if (e.t === 'peek') { tags[e.p] = ['패 공개', 'r']; render(); SFX.flip(); }
 }
@@ -204,10 +205,10 @@ function build() {
 const put = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
 function render() {
   if (!V || !G) return; const m = my(), hit = win && win.name ? win.hit : null, mark = c => hit ? hit.includes(c) ? 'hit' : 'dim' : '';
-  G.pl.forEach((p, i) => { const el = seatEl(i); if (!el) return; const inn = V.dealt && V.live[i], up = V.dealt && V.rev[i] && G.hole[i]?.[0] >= 0;
-    el.className = 'seat' + (V.turn === i ? ' turn' : '') + (V.place[i] > 1 ? ' out' : '') + (V.dealt && !V.live[i] && !up ? ' fold' : '');
+  G.pl.forEach((p, i) => { const el = seatEl(i); if (!el) return; const inn = V.dealt && V.live[i], open = V.dealt && V.rev[i] && G.hole[i]?.[0] >= 0, see = !open && inn && i !== m && spy?.[i]?.length > 0, up = open || see, hc2 = open ? G.hole[i] : see ? spy[i] : [];
+    el.className = 'seat' + (V.turn === i ? ' turn' : '') + (V.place[i] > 1 ? ' out' : '') + (V.dealt && !V.live[i] && !up ? ' fold' : '') + (see ? ' spy' : '');
     put(el.querySelector('.av'), face(p.av, moods[i] || (V.place[i] > 1 ? 'x' : ''))); el.querySelector('.stk').textContent = V.place[i] > 1 ? V.place[i] + '등' : won(V.st[i]);
-    const hc = el.querySelector('.hc'); if (V.phase !== 'draw') { const ox = el.offsetLeft; hc.className = 'hc' + (i === m ? '' : (up ? ' up' : '') + (ox < 70 ? ' L' : ox > $('stage').offsetWidth - 70 ? ' R' : '') + (el.offsetTop < $('stage').offsetHeight * .16 ? ' T' : '')); put(hc, i === m ? '' : up ? G.hole[i].map(c => card(c, V.open && mark(c) === 'dim' ? '' : mark(c))).join('') : inn ? card(-1) + card(-1) : ''); }
+    const hc = el.querySelector('.hc'); if (V.phase !== 'draw') { const ox = el.offsetLeft; hc.className = 'hc' + (i === m ? '' : (up ? ' up' : '') + (ox < 70 ? ' L' : ox > $('stage').offsetWidth - 70 ? ' R' : '') + (el.offsetTop < $('stage').offsetHeight * .16 ? ' T' : '')); put(hc, i === m ? '' : up ? hc2.map(c => card(c, mark(c))).join('') : inn ? card(-1) + card(-1) : ''); }
     let x = ''; if (V.btn === i) x += '<div class="db">D</div>'; const t = tags[i]; if (t) x += `<div class="tag ${t[1]}">${esc(t[0])}</div>`; if (eq && eq[i] != null) x += `<div class="eq">${eq[i]}%</div>`;
     let z = el.querySelector('.xt'); if (!z) { z = document.createElement('div'); z.className = 'xt'; el.append(z); } put(z, x);
     put(betEl(i) !== el ? betEl(i) : null, V.bets[i] ? pile(V.bets[i], E.LEVELS[V.lvl][1]) + `<b>${won(V.bets[i])}</b>` : ''); });
@@ -242,7 +243,7 @@ function controls(fresh) {
   if (G.phase === 'bet' && G.live[m] && G.st[m]) { c.innerHTML = `<div class="wait"><span>${esc(nm(G.turn))} 차례</span><label><input type="checkbox" id="au" ${auto ? 'checked' : ''}> 내 차례에 자동 체크/폴드</label></div>`; $('au').onchange = e => auto = e.target.checked; return; }
   if (G.phase !== 'bet') auto = false;
   if ((G.phase === 'done' || G.phase === 'over') && hole?.length && !G.rev[m]) { c.innerHTML = '<div class="wait"><span>다음 핸드 준비 중</span><button id="shw">내 패 보여주기</button></div>'; $('shw').onclick = () => { $('shw').disabled = true; host ? hostDo(E.show(HS, my0()), true) : Net.send({ t: 'show' }); }; return; }
-  c.innerHTML = `<div class="wait"><span>${G.place[m] > 1 ? `${G.place[m]}등으로 끝났어요. 이모티콘으로 훈수 두세요` : G.phase === 'bet' ? esc(nm(G.turn)) + ' 차례' : '다음 핸드 준비 중'}</span></div>`;
+  c.innerHTML = `<div class="wait"><span>${G.place[m] > 1 ? `${G.place[m]}등으로 끝났어요. 이제 모두의 패가 보여요` : G.phase === 'bet' ? esc(nm(G.turn)) + ' 차례' : '다음 핸드 준비 중'}</span></div>`;
 }
 function finish() {
   const w = G.place.indexOf(1); $('ow').innerHTML = face(G.pl[w].av, 'win'); $('ot').textContent = nm(w) + ' 우승!';
@@ -281,7 +282,7 @@ const avs = () => { $('avs').innerHTML = AV.map((_, i) => `<button aria-label="�
 const saveProf = () => { prof.name = $('name').value.trim().slice(0, 8) || '나'; LS.set('prof', prof); LS.set('conf', conf); };
 const BN = ['뻥카왕', '콜봇', '올인좌', '타짜곰', '쫄보', '포커페이스', '한방이'];
 const addBot = () => { if (lob.pl.length >= E.MAX) return; const u = lob.pl.map(p => p.name), a = lob.pl.map(p => p.av); lob.pl.push({ id: 'b' + uid(6), bot: true, name: BN.find(n => !u.includes(n)) || '봇', av: [0, 1, 2, 3, 4, 5, 6, 7].find(i => !a.includes(i)) ?? 0 }); };
-function reset() { tok++; $('log').textContent = ''; unread = 0; badge(); code = ''; host = solo = paused = false; HS = G = V = null; q = []; hole = null; lastHost = 0; Net.close(); $('net').hidden = true; }
+function reset() { tok++; $('log').textContent = ''; unread = 0; badge(); code = ''; host = solo = paused = false; HS = G = V = null; q = []; hole = spy = null; lastHost = 0; Net.close(); $('net').hidden = true; }
 function lobby() {
   if (HS || G) return; scr('lobby'); $('inv').hidden = !online; $('url').value = url(); $('addb').hidden = $('start').hidden = $('lsp').hidden = !host; $('start').disabled = lob.pl.length < 2; $('addb').disabled = lob.pl.length >= E.MAX;
   $('pl').innerHTML = lob.pl.map(p => `<li>${face(p.av)}<span>${esc(p.name)}</span><small>${p.id === me ? '나' : p.bot ? '봇' : '입장'}</small>${host && p.id !== me ? `<button data-rm="${esc(p.id)}" aria-label="${esc(p.name)} 내보내기">✕</button>` : ''}</li>`).join('');
@@ -289,7 +290,7 @@ function lobby() {
   $('ln').textContent = host ? '방장 화면이 켜져 있어야 게임이 계속돼요.' : lob.min ? `블라인드 ${lob.min}분마다 업 · 액션 ${lob.sec}초. 방장이 시작하면 바로 들어가요.` : '방에 들어가는 중…'; if (host) speeds($('sp2'), () => lob, setLob);
 }
 async function openNet() { try { await Net.open(code); } catch { $('net').hidden = false; $('net').textContent = '접속 모듈을 불러오지 못했어요. 새로고침해 주세요.'; } netUI(); }
-function hostRoom(sv) { host = true; code = sv?.code || uid(12); history.replaceState(null, '', '#' + code); if (sv?.lob && !sv.lob.min) Object.assign(sv.lob, conf); lob = sv?.lob || { pl: [{ id: me, name: prof.name, av: prof.av }], ...conf }; openNet(); if (sv?.S && sv.S.phase !== 'over') { HS = sv.S; HS.start += Date.now() - sv.at; lvEnd = Date.now() + levelLeft(HS); take(red(HS), HS.hole[my0()]); } else lobby(); }
+function hostRoom(sv) { host = true; code = sv?.code || uid(12); history.replaceState(null, '', '#' + code); if (sv?.lob && !sv.lob.min) Object.assign(sv.lob, conf); lob = sv?.lob || { pl: [{ id: me, name: prof.name, av: prof.av }], ...conf }; openNet(); if (sv?.S && sv.S.phase !== 'over') { HS = sv.S; HS.start += Date.now() - sv.at; lvEnd = Date.now() + levelLeft(HS); take(red(HS), HS.hole[my0()], HS.hole); } else lobby(); }
 $('mk').onclick = () => { saveProf(); const h = location.hash.slice(1), sv = LS.get('host'); if (h && sv?.code === h) return hostRoom(sv); if (h) { code = h; host = false; lob = { pl: [] }; lobby(); $('ln').textContent = '방에 들어가는 중…'; openNet(); } else hostRoom(); };
 $('solo').onclick = () => { saveProf(); reset(); host = solo = true; lob = { pl: [{ id: me, name: prof.name, av: prof.av }], ...conf }; for (let i = 0; i < 4; i++) addBot(); startGame(); };
 $('addb').onclick = () => { addBot(); push(); lobby(); }; $('start').onclick = startGame;
