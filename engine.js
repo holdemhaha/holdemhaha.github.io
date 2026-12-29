@@ -69,7 +69,7 @@ var E = (() => {
     return w.map(x => Math.round(x / n * 100));
   }
   const copy = o => JSON.parse(JSON.stringify(o));
-  const VK = ['phase','hand','btn','sb','bb','st','bets','pot','board','street','turn','rev','live','lvl','dealt','allin','place'];
+  const VK = ['phase','hand','btn','sb','bb','st','bets','pot','board','street','turn','rev','live','lvl','dealt','allin','place','open'];
   const view = S => { const v = {}; for (const k of VK) v[k] = S[k]; return copy(v); };
   const ev = (S, t, x) => S.ev.push({ t, ...x, v: view(S) });
   const next = (S, i, ok) => { const n = S.pl.length; for (let k = 1; k <= n; k++) { const j = (i + k) % n; if (ok(j)) return j; } return -1; };
@@ -101,7 +101,7 @@ var E = (() => {
     else { const b = next(S, S.bb, ok); S.btn = S.sb; S.sb = S.bb; S.bb = b; } // 데드버튼: 빅블라인드는 건너뛰지 않는다
     S.hu = A.length === 2;
     const lv = levelAt(S, now), up = lv > S.lvl; S.lvl = lv; const [sb, bb, an] = LEVELS[lv], d = shuffle();
-    Object.assign(S, { phase: 'bet', hand: S.hand + 1, bets: z(0), put: z(0), pot: 0, board: [], street: 0, turn: -1, rev: z(false),
+    Object.assign(S, { phase: 'bet', open: false, hand: S.hand + 1, bets: z(0), put: z(0), pot: 0, board: [], street: 0, turn: -1, rev: z(false),
       live: S.st.map(x => x > 0), dealt: false, allin: false, aggr: -1, acted: z(false), seen: z(0), minR: bb, cur: bb, dead: 0, st0: S.st.slice(), hole: z(0).map(() => []) });
     ev(S, 'hand', { up });
     if (ok(S.sb)) pay(S, S.sb, Math.min(sb, S.st[S.sb])); // 탈락한 자리면 데드 스몰
@@ -186,6 +186,8 @@ var E = (() => {
       S.pot -= amt; if (sc && m > S.rec.best) { S.rec.best = m; S.rec.who = w[0]; }
       ev(S, 'win', { w, got, amt, side: q, n: P.length, name: sc ? handName(m) : '', cat: sc ? cat(m) : -1, hit: sc ? [...new Set(w.flatMap(i => best5(S.hole[i].concat(S.board))))] : [] });
     }
+    S.open = true; S.rev = S.hole.map(x => x.length > 0); // 핸드가 끝나면 폴드한 사람까지 모두 공개
+    ev(S, 'open', { names: S.hole.map(x => x.length && S.board.length ? handName(score(x.concat(S.board))) : '') });
     const A = alive(S), bust = S.st.map((x, i) => i).filter(i => !S.st[i] && !S.place[i]).sort((a, b) => S.st0[b] - S.st0[a]);
     bust.forEach((i, k) => S.place[i] = A.length + 1 + k); // 동시 탈락은 시작 칩이 많은 쪽이 상위
     S.phase = A.length > 1 ? 'done' : 'over'; if (A.length === 1) S.place[A[0]] = 1;

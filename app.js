@@ -184,6 +184,7 @@ async function step(e, S, h) {
     if (e.cat >= 6) { banner(e.name + '!', 1, 1700); SFX.big(); confetti(160); } else if (mine) { SFX.win(); if (e.amt >= 4000) confetti(70); } else if (G.pl[my()] && e.v.allin && !e.v.st[my()] && e.name) SFX.lose();
     return T(e.name ? 1700 : 900);
   }
+  if (e.t === 'open') { eq = null; G.pl.forEach((_, i) => { if (S.hole[i].length && e.names[i]) tags[i] = [e.names[i], win?.w.includes(i) ? 'r' : e.v.live[i] ? '' : 'f']; }); render(); SFX.flip(); return T(2200); }
   if (e.t === 'end') { $('game').classList.remove('hot'); eq = null; render(); if (e.bust.length) { banner(e.bust.map(nm).join(', ') + ' 탈락', 1, 1300); if (e.bust.includes(my())) SFX.lose(); return T(1100); } return; }
   if (e.t === 'peek') { tags[e.p] = ['패 공개', 'r']; render(); SFX.flip(); }
 }
@@ -191,7 +192,7 @@ function odds(S) { const L = S.pl.map((_, i) => i).filter(i => V.live[i]), r = E
 const msg = t => { $('msg').textContent = t; };
 
 /* ── 테이블 그리기 ── */
-const POS = { 1: [[50, 12]], 2: [[16, 24], [84, 24]], 3: [[14, 30], [50, 11], [86, 30]], 4: [[13, 74], [17, 21], [83, 21], [87, 74]], 5: [[13, 74], [13, 27], [50, 11], [87, 27], [87, 74]], 6: [[13, 76], [12, 30], [33, 10], [67, 10], [88, 30], [87, 76]], 7: [[13, 77], [11, 33], [22, 11], [50, 9], [78, 11], [89, 33], [87, 77]] };
+const POS = { 1: [[50, 12]], 2: [[16, 21], [84, 21]], 3: [[14, 25], [50, 11], [86, 25]], 4: [[13, 74], [17, 21], [83, 21], [87, 74]], 5: [[13, 74], [13, 27], [50, 11], [87, 27], [87, 74]], 6: [[13, 76], [12, 30], [33, 10], [67, 10], [88, 30], [87, 76]], 7: [[13, 77], [11, 33], [22, 11], [50, 9], [78, 11], [89, 33], [87, 77]] };
 const seatKey = () => G.g + G.pl.length + my(), rel = i => my() < 0 ? i : (i - my() + G.pl.length) % G.pl.length - 1;
 const seatEl = p => document.querySelector(`[data-s="${p}"]`), betEl = p => document.querySelector(`[data-b="${p}"]`) || seatEl(p);
 function build() {
@@ -206,7 +207,7 @@ function render() {
   G.pl.forEach((p, i) => { const el = seatEl(i); if (!el) return; const inn = V.dealt && V.live[i], up = V.dealt && V.rev[i] && G.hole[i]?.[0] >= 0;
     el.className = 'seat' + (V.turn === i ? ' turn' : '') + (V.place[i] > 1 ? ' out' : '') + (V.dealt && !V.live[i] && !up ? ' fold' : '');
     put(el.querySelector('.av'), face(p.av, moods[i] || (V.place[i] > 1 ? 'x' : ''))); el.querySelector('.stk').textContent = V.place[i] > 1 ? V.place[i] + '등' : won(V.st[i]);
-    const hc = el.querySelector('.hc'); if (V.phase !== 'draw') { const ox = el.offsetLeft; hc.className = 'hc' + (i === m ? '' : (up ? ' up' : '') + (ox < 70 ? ' L' : ox > $('stage').offsetWidth - 70 ? ' R' : '') + (el.offsetTop < $('stage').offsetHeight * .16 ? ' T' : '')); put(hc, i === m ? '' : up ? G.hole[i].map(c => card(c, mark(c))).join('') : inn ? card(-1) + card(-1) : ''); }
+    const hc = el.querySelector('.hc'); if (V.phase !== 'draw') { const ox = el.offsetLeft; hc.className = 'hc' + (i === m ? '' : (up ? ' up' : '') + (ox < 70 ? ' L' : ox > $('stage').offsetWidth - 70 ? ' R' : '') + (el.offsetTop < $('stage').offsetHeight * .16 ? ' T' : '')); put(hc, i === m ? '' : up ? G.hole[i].map(c => card(c, V.open && mark(c) === 'dim' ? '' : mark(c))).join('') : inn ? card(-1) + card(-1) : ''); }
     let x = ''; if (V.btn === i) x += '<div class="db">D</div>'; const t = tags[i]; if (t) x += `<div class="tag ${t[1]}">${esc(t[0])}</div>`; if (eq && eq[i] != null) x += `<div class="eq">${eq[i]}%</div>`;
     let z = el.querySelector('.xt'); if (!z) { z = document.createElement('div'); z.className = 'xt'; el.append(z); } put(z, x);
     put(betEl(i) !== el ? betEl(i) : null, V.bets[i] ? pile(V.bets[i], E.LEVELS[V.lvl][1]) + `<b>${won(V.bets[i])}</b>` : ''); });
