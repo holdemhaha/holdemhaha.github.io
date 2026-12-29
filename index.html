@@ -1,23 +1,23 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>친구들과 홀덤</title>
-<meta name="claude:search" content="2~8명이 치는 텍사스 홀덤 토너먼트 게임. 1만 칩으로 시작해 블라인드가 올라가고, 초스피드·스피드·정통 속도를 고른다. 친구를 링크로 부르거나 봇과 치며 말풍선과 이모티콘을 날린다. 붉은 포커 테이블과 동물 캐릭터. 노리밋 포커, Texas hold'em poker, sit and go.">
+<meta name="claude:search" content="2~8명이 치는 텍사스 홀덤 토너먼트 게임. 1만 칩으로 시작해 블라인드가 올라가고, 블라인드 간격과 액션 시간을 고른다. 친구를 링크로 부르거나 봇과 치며 말풍선과 이모티콘을 날린다. 초록 펠트와 금테를 두른 카지노 테이블과 동물 캐릭터. 노리밋 포커, Texas hold'em poker, sit and go.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta property="og:title" content="친구들과 홀덤"><meta property="og:description" content="한 판 붙자! 링크 누르면 바로 입장">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <style>
-:root{color-scheme:dark;--felt:#a82440;--deep:#5c1126;--rail:#2c0b14;--ink:#fff4e6;--soft:#f3c3c0;--butter:#ffd566;--cream:#fff8ec;--cw:clamp(42px,min(12.6vw,7.6vh),68px)}
+:root{color-scheme:dark;--felt:#0d6b43;--deep:#063523;--rail:#0d0907;--ink:#fbf3df;--soft:#d9c79c;--butter:#f3cb62;--cream:#fff8ec;--cw:clamp(46px,min(16.4vw,8.6vh),92px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
-body{background:var(--rail);color:var(--ink);font:16px/1.45 'IBM Plex Sans KR',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+body{background:var(--carpet);color:var(--ink);font:16px/1.45 'IBM Plex Sans KR',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
 button,input{font:inherit;color:inherit}
 button{border:0;border-radius:14px;min-height:46px;padding:8px 14px;background:#ffffff1f;font-weight:700;cursor:pointer;touch-action:manipulation}
 button:active{transform:translateY(2px)}button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid var(--butter);outline-offset:2px}
-.go{background:var(--butter);color:#43150a;box-shadow:0 4px 0 #b9832a}.go:active{box-shadow:0 1px 0 #b9832a}
+.go{background:linear-gradient(#ffe9a6,#f0c251 48%,#d79c2c);color:#2a1a02;box-shadow:0 4px 0 #7d5413,inset 0 1px 0 #fff9}.go:active{box-shadow:0 1px 0 #7d5413}
 h1,h2,.num,.big{font-family:'Do Hyeon','IBM Plex Sans KR',sans-serif;font-weight:400}
 [hidden]{display:none!important}
-.scr{position:absolute;inset:0;overflow:auto;background:radial-gradient(120% 70% at 50% 0,#c2304d,var(--felt) 45%,var(--deep))}
+.scr{position:absolute;inset:0;overflow:auto;background:var(--carpet)}
 .in{max-width:520px;margin:auto;padding:14px 20px 32px;display:grid;gap:16px}
 h1{font-size:clamp(40px,12vw,52px);line-height:1.05;margin:0;text-align:center}
 .poster{display:block;width:100%;max-height:34vh}
@@ -28,7 +28,8 @@ input[type=text]{width:100%;height:50px;border-radius:14px;border:2px solid #fff
 .avs [aria-pressed=true]{background:var(--butter)}.avs svg{display:block;width:100%}
 .sp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .sp button{padding:10px 4px;line-height:1.25;background:#0000002e}.sp b{display:block;font:400 21px 'Do Hyeon',sans-serif}.sp small{font-size:13px;font-weight:400;color:var(--soft)}
-.sp [aria-pressed=true]{background:var(--cream);color:#5c1126}.sp [aria-pressed=true] small{color:#8a3a4a}
+.sp [aria-pressed=true]{background:var(--cream);color:#1b1410}.sp [aria-pressed=true] small{color:#6b5630}
+.set .lab{margin:12px 0 6px}.opt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.opt button{padding:2px;min-height:44px;font-size:15px;background:#0000002e}.opt [aria-pressed=true]{background:var(--butter);color:#2a1a02}summary{min-height:44px;line-height:44px;font-weight:700;cursor:pointer}
 .row{display:flex;gap:10px}.row>*{flex:1}
 .note{font-size:14px;color:var(--soft);margin:0;text-align:center}
 .pl{display:grid;gap:8px;list-style:none;padding:0;margin:0}
@@ -39,45 +40,45 @@ input[type=text]{width:100%;height:50px;border-radius:14px;border:2px solid #fff
 #top button{min-height:44px;width:44px;padding:0;flex:none;font-size:19px}
 #lv{flex:1;text-align:center;line-height:1.25}#lv b{font:400 19px 'Do Hyeon',sans-serif;color:var(--butter)}
 #stage{position:relative;flex:1;min-height:0;margin:0 6px}
-#felt{position:absolute;inset:7% 3% 1%;border-radius:min(42vw,190px);background:radial-gradient(ellipse at 50% 42%,#cb3a57,var(--felt) 55%,#7c1730);border:10px solid #54202a;box-shadow:inset 0 0 0 3px #ffd56655,inset 0 10px 40px #0006,0 8px 0 #1a060c}
+#felt{position:absolute;inset:7% 3% 1%;border-radius:min(42vw,190px);background:radial-gradient(ellipse at 50% 40%,#1f9a63,var(--felt) 50%,#053420);border:13px solid #1d120c;box-shadow:inset 0 0 0 3px #d9a93f,inset 0 12px 46px #000a,0 0 0 3px #d9a93f,0 0 0 6px #5b3410,0 14px 34px #000c,0 0 90px #f3cb6222}
 .seat{position:absolute;width:78px;transform:translate(-50%,-50%);text-align:center;z-index:2;transition:opacity .3s}
 .seat .av{width:52px;height:52px;margin:0 auto -9px;position:relative;border-radius:50%}
 .av svg{width:100%;height:100%;display:block}
-.plate{position:relative;background:#26080fee;border-radius:12px;padding:3px 4px;line-height:1.2;border:2px solid transparent}
+.plate{position:relative;background:#100c0af2;border-radius:12px;padding:3px 4px;line-height:1.2;border:2px solid #8a6a2c}
 .nm{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stk{font:400 17px 'Do Hyeon',sans-serif;color:var(--butter)}
 .turn .plate{border-color:var(--butter);box-shadow:0 0 0 4px #ffd56640}
 .bar{position:absolute;left:4px;right:4px;bottom:-7px;height:4px;border-radius:4px;background:var(--butter);transform-origin:left;transform:scaleX(0)}
 .out{opacity:.38}.fold .av,.fold .hc{opacity:.35}
 .hc{position:absolute;left:50%;top:14px;display:flex;transform:translateX(12px);z-index:1}
-.hc .card{--cw:25px}.hc .card+.card{margin-left:-11px;rotate:9deg}
-.hc.up{transform:translate(-50%,-6px);top:0;z-index:3}.hc.up .card{--cw:38px}.hc.up .card+.card{margin-left:2px;rotate:0deg}
-.db{position:absolute;left:-7px;top:24px;width:23px;height:23px;border-radius:50%;background:var(--cream);color:#5c1126;font:400 15px/23px 'Do Hyeon',sans-serif;box-shadow:0 2px 0 #0007;z-index:4}
-.tag{position:absolute;left:50%;top:-13px;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:700;background:var(--cream);color:#5c1126;border-radius:9px;padding:0 8px;z-index:4}
-.tag.r{background:var(--butter)}.tag.a{background:#ff4b3e;color:#fff}.tag.f{background:#4a1c27;color:var(--soft)}
-.eq{position:absolute;right:-8px;top:24px;font:400 18px/1.3 'Do Hyeon',sans-serif;background:#fff;color:#a3132c;border-radius:8px;padding:0 6px;z-index:5}
+.hc .card{--cw:29px}.hc .card+.card{margin-left:-14px;rotate:9deg}
+.hc.L:not(.up){transform:translateX(3px)}.hc.R:not(.up){transform:translateX(calc(-100% - 2px))}.hc.up{transform:translateX(-50%);top:auto;bottom:41px;z-index:3}.hc.up.T{bottom:25px}.hc.up.L{transform:translateX(-40%)}.hc.up.R{transform:translateX(-60%)}.hc.up .card{--cw:clamp(42px,6.6vh,54px)}.hc.up .card+.card{margin-left:2px;rotate:0deg}
+.db{position:absolute;left:-7px;top:24px;width:23px;height:23px;border-radius:50%;background:var(--cream);color:#1b1410;font:400 15px/23px 'Do Hyeon',sans-serif;box-shadow:0 2px 0 #0007;z-index:4}
+.tag{position:absolute;left:50%;top:-13px;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:700;background:var(--cream);color:#1b1410;border-radius:9px;padding:0 8px;z-index:4}
+.tag.r{background:var(--butter)}.tag.a{background:#ff4b3e;color:#fff}.tag.f{background:#2c2620;color:var(--soft)}
+.eq{position:absolute;right:-7px;bottom:-9px;font:400 18px/1.3 'Do Hyeon',sans-serif;background:#fff;color:#a3132c;border-radius:8px;padding:0 6px;z-index:5}
 .bt{position:absolute;transform:translate(-50%,-50%);z-index:1;font:400 16px/1 'Do Hyeon',sans-serif;display:flex;align-items:center;gap:4px;white-space:nowrap}
-.ch{width:18px;height:18px;border-radius:50%;background:var(--c,#2f6fd6);border:3px dashed #fff;box-shadow:0 2px 0 #0006;flex:none}
+.ch{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,var(--c,#b3202a) 20% 46%,#fff8 47% 52%,#0000 53%),repeating-conic-gradient(#fff 0 22deg,var(--c,#b3202a) 22deg 60deg);box-shadow:0 2px 0 #0008,0 3px 5px #0008;flex:none}
 #mid{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none}
 #pot{display:inline-flex;gap:6px;align-items:center;font:400 24px/1 'Do Hyeon',sans-serif;margin-bottom:8px;min-height:26px}
 #bd{display:flex;justify-content:center;gap:4px;height:calc(var(--cw)*1.42)}
 #msg{min-height:26px;margin-top:6px;font:400 19px/1.3 'Do Hyeon',sans-serif;color:var(--butter)}
-.card{width:var(--cw);height:calc(var(--cw)*1.42);border-radius:calc(var(--cw)*.13);background:var(--cream);color:#231317;position:relative;flex:none;box-shadow:0 2px 5px #0006;font:400 calc(var(--cw)*.56)/.9 'Do Hyeon',sans-serif;text-align:left;transition:translate .25s,opacity .25s}
+.card{width:var(--cw);height:calc(var(--cw)*1.42);border-radius:calc(var(--cw)*.13);background:var(--cream);color:#231317;position:relative;flex:none;box-shadow:0 2px 5px #0006;font:400 calc(var(--cw)*.68)/.86 'Do Hyeon',sans-serif;text-align:left;transition:translate .25s,opacity .25s}
 .card.red{color:#d3152f}.card i{position:absolute;left:9%;top:7%;font-style:normal;letter-spacing:-.06em}
-.card svg{position:absolute;right:8%;bottom:7%;width:56%;fill:currentColor}
-.card.bk{background:repeating-linear-gradient(45deg,#234a9c 0 4px,#2f60c2 4px 8px);border:2px solid var(--cream)}
+.card svg{position:absolute;right:8%;bottom:6%;width:54%;fill:currentColor}
+.card.bk{background:repeating-linear-gradient(45deg,#0000 0 4px,#e9b94a55 4px 5px),repeating-linear-gradient(-45deg,#8d141d 0 4px,#a51c26 4px 5px);border:2px solid var(--cream)}
 .card.hit{translate:0 -7px;box-shadow:0 0 0 3px var(--butter),0 6px 14px #0008}.card.dim{opacity:.45}
 .flip{animation:flip .42s both}.flip.slow{animation-duration:1.1s}
 @keyframes flip{from{transform:perspective(300px) rotateY(95deg) translateY(-14px)}}
-#me{position:relative;padding:4px 12px max(10px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#1a060c 22%)}
+#me{position:relative;padding:4px 12px max(10px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#080504 24%)}
 #mine{display:flex;align-items:end;gap:10px;min-height:92px}
 #mine .seat{position:relative;transform:none;width:88px;left:auto;top:auto}
-#hole{display:flex;gap:5px;flex:1;justify-content:center;--cw:clamp(52px,min(15.5vw,9.4vh),74px)}
+#hole{display:flex;gap:5px;flex:1;justify-content:center;--cw:clamp(60px,min(21vw,12.4vh),108px)}
 #rank{position:absolute;left:0;right:0;top:-18px;text-align:center;font-weight:600;font-size:14px;pointer-events:none}
 #emo{width:62px;height:56px;padding:0;font-size:26px;flex:none}
 #ctl{height:108px;margin-top:8px;display:grid;gap:8px;align-content:end}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .acts button{min-height:56px;padding:4px;font:400 21px/1.1 'Do Hyeon',sans-serif}.acts small{display:block;font-size:16px}
-.f0{background:#6d2536}.c0{background:var(--cream);color:#5c1126;box-shadow:0 4px 0 #b99e85}
+.f0{background:#97161f}.c0{background:var(--cream);color:#1b1410;box-shadow:0 4px 0 #b99e85}
 .rz{display:grid;grid-template-columns:44px repeat(4,minmax(0,1fr)) minmax(92px,1.6fr);gap:6px}.rz button{padding:2px;font-size:15px;min-height:50px}
 .sl{display:flex;gap:8px;align-items:center}.sl button{min-height:44px;width:48px;padding:0;font-size:22px}
 input[type=range]{flex:1;height:44px;accent-color:var(--butter);margin:0}
@@ -89,10 +90,10 @@ input[type=range]{flex:1;height:44px;accent-color:var(--butter);margin:0}
 .bub.e{background:none;box-shadow:none;font-size:52px;line-height:1;padding:0}
 .ban{left:0;right:0;top:36%!important;text-align:center;font:400 clamp(56px,18vw,104px)/1 'Do Hyeon',sans-serif;color:#fff;text-shadow:0 5px 0 #a3132c,0 0 40px #ff4b3e;padding:14px 0}
 .ban.s{font-size:clamp(28px,8vw,44px);text-shadow:0 3px 0 #0008}
-#game.hot #felt{animation:hot .9s infinite alternate}@keyframes hot{to{box-shadow:inset 0 0 0 3px #ffd566,inset 0 0 90px #000a,0 8px 0 #1a060c}}
+#game.hot #felt{animation:hot .9s infinite alternate}@keyframes hot{to{box-shadow:inset 0 0 0 4px #ffe49a,inset 0 0 100px #000c,0 0 0 3px #ffe49a,0 0 0 6px #b3202a,0 0 70px #ff4b3e88}}
 .shake{animation:sh .45s}@keyframes sh{20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-6px,-3px)}80%{transform:translate(4px,3px)}}
 .sheet{position:absolute;inset:0;z-index:40;background:#0009;display:flex;align-items:end;justify-content:center}
-.sheet>div{background:#3d0d1a;border-radius:24px 24px 0 0;width:100%;max-width:620px;max-height:86%;overflow:auto;padding:18px 16px 24px;display:grid;gap:12px}
+.sheet>div{background:#17110d;border-radius:24px 24px 0 0;width:100%;max-width:620px;max-height:86%;overflow:auto;padding:18px 16px 24px;display:grid;gap:12px}
 .sheet h2{margin:0;font-size:26px}.sheet p,.sheet ul{margin:0;padding-left:0;font-size:15px}.sheet ul{padding-left:18px}
 .ph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.ph button{padding:4px;font-size:15px}
 .em{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.em button{padding:0;font-size:25px}
@@ -100,6 +101,20 @@ input[type=range]{flex:1;height:44px;accent-color:var(--butter);margin:0}
 #over{align-items:center;padding:16px}#over>div{border-radius:24px;text-align:center}#over .w svg{width:130px}
 @media(max-height:640px){#ctl{height:100px}#mine{min-height:78px}.seat .av{width:42px;height:42px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+:root{--carpet:radial-gradient(70% 42% at 50% 0,#f3cb6233,#0000),radial-gradient(circle at 50% 50%,#c9973a26 0 2px,#0000 3px) 0 0/28px 28px,repeating-linear-gradient(45deg,#c9973a12 0 1px,#0000 1px 20px),repeating-linear-gradient(-45deg,#c9973a12 0 1px,#0000 1px 20px),linear-gradient(#3a0d12,#150607)}
+#home h1,#lobby h1,#over h2{background:linear-gradient(#fff3c4,#f0c251 52%,#b57a1c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000a)}
+.sheet>div,.pan{border:2px solid #b98a33;box-shadow:0 0 0 4px #0b0705,0 -8px 40px #000c}
+input[type=text],.sp button,.opt button,.pl li{border:1px solid #b98a3366;background:#0b0705b8}
+#felt::before,#felt::after{position:absolute;left:0;right:0;text-align:center;color:#f3cb62;opacity:.3;font-family:'Do Hyeon',sans-serif}
+#felt::before{content:"";inset:11% 10%;border:2px solid #f3cb62;border-radius:inherit}
+#felt::after{content:"TEXAS HOLD’EM";bottom:21%;font-size:clamp(15px,4.6vw,26px);letter-spacing:.12em}
+.bulb{animation:bl 1.2s infinite}.bulb:nth-of-type(2n){animation-delay:.6s}@keyframes bl{50%{opacity:.35}}
+.pan{position:absolute;left:8px;right:8px;bottom:calc(100% - 6px);z-index:30;background:#17110df5;border-radius:18px;padding:8px 10px 10px;display:grid;gap:8px;max-height:min(34vh,270px);overflow:auto}
+.ph2{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-8px;background:#17110d;z-index:1}.ph2 h2{margin:0;font-size:20px}.pan button{touch-action:manipulation}.em button:active,.ph button:active{transform:scale(.86);background:var(--butter);color:#2a1a02}
+#esh:not([hidden]){grid-template-columns:minmax(0,1fr) 50px;gap:6px}#esh [data-x]{grid-column:2;grid-row:1/3;padding:0;font-size:15px}
+#esh .em{grid-column:1}#esh .ph{grid-column:1;display:grid;grid-auto-flow:column;grid-template:repeat(2,40px)/none;grid-auto-columns:max-content;overflow-x:auto;gap:5px}#esh .em button,#esh .ph button{min-height:40px}#esh .ph button{padding:0 13px}
+#game.many #stage{--cw:clamp(42px,min(13.6vw,7.8vh),80px)}
+@media(max-height:700px){#esh .em{display:grid;grid-auto-flow:column;grid-template:40px/none;grid-auto-columns:44px;overflow-x:auto}#esh .ph{grid-template:40px/none}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="s0" viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-4.500 7.200A5 5 0 1 0 11 17c0 2-.8 3.700-2.500 5h7C13.800 20.700 13 19 13 17a5 5 0 1 0 3.500-7.800A5 5 0 0 0 12 2z"/></symbol>
@@ -113,7 +128,7 @@ input[type=range]{flex:1;height:44px;accent-color:var(--butter);margin:0}
  <h1>친구들과 홀덤</h1>
  <div><label for="name">내 이름</label><input type="text" id="name" maxlength="8" autocomplete="off" placeholder="이름을 적어주세요"></div>
  <div class="avs" id="avs" role="group" aria-label="캐릭터 고르기"></div>
- <div id="spw"><span class="lab">게임 속도</span><div class="sp" id="sp"></div></div>
+ <div id="spw"><span class="lab">게임 속도</span><div class="set" id="sp"></div></div>
  <button class="go" id="mk">친구 방 만들기</button>
  <button id="solo">봇이랑 바로 치기</button>
  <p class="note" id="hn">각자 1만 칩으로 시작해요. 2~8명까지 칠 수 있어요.</p>
@@ -124,7 +139,7 @@ input[type=range]{flex:1;height:44px;accent-color:var(--butter);margin:0}
  <div id="inv" style="display:grid;gap:10px"><button class="go" id="share">초대 링크 보내기</button><input type="text" id="url" readonly aria-label="초대 링크" style="font-size:14px"></div>
  <ul class="pl" id="pl"></ul>
  <button id="addb">봇 추가</button>
- <div id="lsp"><span class="lab">게임 속도</span><div class="sp" id="sp2"></div></div>
+ <div id="lsp"><span class="lab">게임 속도</span><div class="set" id="sp2"></div></div>
  <button class="go" id="start">게임 시작</button>
  <p class="note" id="ln"></p>
  <button id="leave">나가기</button>
@@ -133,16 +148,17 @@ input[type=range]{flex:1;height:44px;accent-color:var(--butter);margin:0}
 <section id="game" hidden>
  <div id="top"><button id="menu" aria-label="메뉴">☰</button><div id="lv"></div><button id="snd" aria-label="소리 켜고 끄기">🔊</button></div>
  <div id="stage"><div id="felt"></div><div id="mid"><div id="pot"></div><div id="bd"></div><div id="msg" aria-live="polite"></div></div><div id="seats"></div></div>
- <div id="me"><div id="mine"><div id="myseat"></div><div id="hole"></div><button id="emo" aria-label="이모티콘 보내기">😎</button></div><div id="ctl"></div></div>
+ <div id="me">
+ <div class="pan" id="esh" hidden><div class="em" id="em"></div><div class="ph" id="ph"></div><button data-x>닫기</button></div>
+ <div class="pan" id="tsh" hidden><div class="ph2"><h2 id="tt"></h2><button data-x>닫기</button></div><div class="em" id="th"></div></div>
+ <div id="mine"><div id="myseat"></div><div id="hole"></div><button id="emo" aria-label="이모티콘 보내기">😎</button></div><div id="ctl"></div></div>
 </section>
 <div id="net" hidden role="status"></div>
-<div class="sheet" id="esh" hidden><div><h2>한마디 날리기</h2><div class="em" id="em"></div><div class="ph" id="ph"></div><button data-x>닫기</button></div></div>
-<div class="sheet" id="tsh" hidden><div><h2 id="tt"></h2><div class="em" id="th"></div><button data-x>닫기</button></div></div>
 <div class="sheet" id="msh" hidden><div><h2>메뉴</h2><button id="pz">게임 멈추기</button><button id="cp">초대 링크 복사</button>
  <h2>적용된 규칙</h2><ul><li>노리밋 텍사스 홀덤 토너먼트, 1만 칩 시작. 칩을 다 잃으면 탈락, 마지막 한 명이 우승</li><li>첫 버튼은 하이카드로 결정, 이후 데드버튼 방식</li><li>둘만 남으면 버튼이 스몰블라인드이고 프리플랍에 먼저 액션</li><li>레벨 3부터 빅블라인드가 전원의 앤티를 대신 냄</li><li>최소 레이즈는 직전 레이즈 폭 이상. 그보다 작은 올인은 액션을 다시 열지 않음</li><li>올인이 콜되면 패를 모두 공개하고, 칩이 다르면 사이드팟으로 나눔</li><li>쇼다운은 마지막 공격자부터 공개, 진 패는 가릴 수 있음</li><li>시간이 다 되면 자동 체크, 체크가 안 되면 폴드</li><li>레벨 4까지는 늦게 들어와도 다음 핸드부터 참가</li></ul>
  <h2>족보 (높은 순)</h2><p>로열 플러시 · 스트레이트 플러시 · 포카드 · 풀하우스 · 플러시 · 스트레이트 · 트리플 · 투페어 · 원페어 · 하이카드</p><h2>블라인드</h2><p id="bl"></p><button id="quit">게임 나가기</button><button data-x class="go">닫기</button></div></div>
-<div class="sheet" id="over" hidden><div><div class="w" id="ow"></div><h2 id="ot"></h2><ul class="pl" id="ol"></ul><p id="os"></p><button class="go" id="again">한 판 더</button><button id="oh">처음으로</button></div></div>
+<div class="sheet" id="over" hidden><div><div class="w" id="ow"></div><h2 id="ot"></h2><ul class="pl" id="ol"></ul><p id="os"></p><details id="osp"><summary>다음 판 속도 바꾸기</summary><div class="set" id="sp3"></div></details><button class="go" id="again">한 판 더</button><button id="oh">처음으로</button></div></div>
 <div id="fx"><canvas id="cv"></canvas></div>
-<script src="engine.js"></script>
-<script src="app.js"></script>
+<script src="engine.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body></html>
