@@ -33,10 +33,11 @@ $('poster').innerHTML = '<path d="M200 0L20 200H380z" fill="#f3cb62" opacity=".1
   [[66, 158, '#b3202a'], [66, 151, '#ffd566'], [66, 144, '#b3202a'], [330, 160, '#1c1c1f'], [330, 153, '#fff'], [330, 146, '#1c1c1f'], [330, 139, '#ffd566']].map(([x, y, c]) => `<ellipse cx="${x}" cy="${y + 4}" rx="17" ry="8" fill="#0005"/><ellipse cx="${x}" cy="${y}" rx="17" ry="8" fill="${c}" stroke="#fff" stroke-width="2" stroke-dasharray="7 5"/>`).join('');
 
 /* ── 소리 ── */
-let AC, mute = !!LS.get('mute');
-addEventListener('pointerdown', () => { try { AC ??= new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch {} }, true);
-function tone(f, t = 0, d = .12, type = 'sine', v = .15, to) { if (!AC || mute) return; const o = AC.createOscillator(), g = AC.createGain(), s = AC.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + d); g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.0001, s + d); o.connect(g).connect(AC.destination); o.start(s); o.stop(s + d); }
-function hiss(t = 0, d = .09, f = 3000, v = .2) { if (!AC || mute) return; const n = AC.sampleRate * d | 0, b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = AC.createBufferSource(), q = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; q.type = 'bandpass'; q.frequency.value = f; g.gain.value = v; s.connect(q).connect(g).connect(AC.destination); s.start(AC.currentTime + t); }
+let AC, OUT, mute = !!LS.get('mute'), vol = LS.get('vol') ?? 70;
+const gain = () => { if (OUT) OUT.gain.value = mute ? 0 : (vol / 100) ** 1.6 * 3; }; // 0~100
+addEventListener('pointerdown', () => { try { AC ??= new (window.AudioContext || window.webkitAudioContext)(); if (!OUT) { const c = AC.createDynamicsCompressor(); OUT = AC.createGain(); OUT.connect(c).connect(AC.destination); gain(); } if (AC.state === 'suspended') AC.resume(); } catch {} }, true);
+function tone(f, t = 0, d = .12, type = 'sine', v = .15, to) { if (!OUT || mute) return; const o = AC.createOscillator(), g = AC.createGain(), s = AC.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + d); g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.0001, s + d); o.connect(g).connect(OUT); o.start(s); o.stop(s + d); }
+function hiss(t = 0, d = .09, f = 3000, v = .2) { if (!OUT || mute) return; const n = AC.sampleRate * d | 0, b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = AC.createBufferSource(), q = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; q.type = 'bandpass'; q.frequency.value = f; g.gain.value = v; s.connect(q).connect(g).connect(OUT); s.start(AC.currentTime + t); }
 const SFX = { card: () => hiss(0, .08, 2600, .35), flip: () => { hiss(0, .06, 1800, .4); tone(320, .03, .05, 'triangle', .08); },
   chip: () => [0, .05, .09, .15].forEach((t, i) => tone(2400 + i * 370, t, .06, 'triangle', .11)), check: () => [0, .13].forEach(t => tone(150, t, .08, 'sine', .5, 70)), fold: () => hiss(0, .16, 900, .3),
   turn: () => { tone(880, 0, .1, 'sine', .14); tone(1320, .1, .16, 'sine', .14); }, tick: () => tone(1000, 0, .04, 'square', .06), heart: () => { tone(62, 0, .16, 'sine', .7, 42); tone(56, .22, .18, 'sine', .5, 38); },
@@ -52,6 +53,8 @@ function fly(html, a, b, ms = 380, delay = 0, spin = 0) {
   const c = 'translate(-50%,-50%)'; n.animate([{ transform: `translate(${x}px,${y}px) ${c} rotate(0)`, opacity: 1 }, { transform: `translate(${u}px,${v}px) ${c} rotate(${spin}deg)`, opacity: 1 }], { duration: ms, delay, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' }); setTimeout(() => n.remove(), ms + delay);
 }
 const CHIP = c => `<div class="ch" style="--c:${c || '#b3202a'}"></div>`;
+const CC = ['#b3202a', '#1f5fbf', '#1c1c1f', '#d9a21b'];
+const pile = (amt, bb) => { const n = amt <= bb ? 1 : amt <= bb * 3 ? 2 : amt <= bb * 10 ? 3 : 4; return `<span class="pile">${[...Array(n)].map((_, i) => CHIP(CC[(n - 1 + i) % 4])).join('')}</span>`; }; // 금액이 클수록 칩이 쌓인다
 const chips = (a, b, n = 4) => { for (let i = 0; i < n; i++) fly(CHIP(['#b3202a', '#1c1c1f', '#e0a21b', '#231317'][i % 4]), a, b, 360, i * 45); };
 function banner(t, small, ms = 1100) { const n = document.createElement('div'); n.className = 'ban' + (small ? ' s' : ''); n.textContent = t; $('fx').append(n); if (!calm) n.animate([{ transform: 'scale(2.400)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: .18 }, { transform: 'scale(1.040)', opacity: 1, offset: .8 }, { transform: 'scale(.9)', opacity: 0 }], { duration: ms }); setTimeout(() => n.remove(), ms - 20); }
 let bits = [], raf = 0;
@@ -99,6 +102,7 @@ function netUI() {
 }
 function recv(o) {
   if (o.t === 'emo') return void (Array.isArray(o.L) ? o.L : []).slice(0, 20).forEach((x, i) => setTimeout(() => x && emote(x), i * 45));
+  if (o.t === 'chat') return chat(o.from, o.name, o.m);
   if (host) {
     seen[o.from] = Date.now();
     if (o.t === 'join') join(o); else if (o.t === 'bye' && !HS) { lob.pl = lob.pl.filter(p => p.id !== o.from); push(); lobby(); }
@@ -193,7 +197,7 @@ const seatEl = p => document.querySelector(`[data-s="${p}"]`), betEl = p => docu
 function build() {
   $('game').classList.toggle('many', G.pl.length > 6); const m = my(), n = G.pl.length - (m >= 0 ? 1 : 0), P = POS[Math.min(7, n)], seat = (p, i, st) => `<div class="seat" data-s="${i}" style="${st}"><div class="av"></div><div class="hc"></div><div class="plate"><div class="nm">${esc(p.name)}</div><div class="stk"></div><div class="bar"></div></div></div>`; let h = '', mine = '';
   G.pl.forEach((p, i) => { if (i === m) { mine = seat(p, i, ''); h += `<div class="bt" data-b="${i}" style="left:50%;top:86%"></div>`; return; } const [x, y] = P[rel(i)] || P[P.length - 1], t = y < 15;
-    h += seat(p, i, `left:${x}%;top:${y}%`) + `<div class="bt" data-b="${i}" style="left:${t ? x + (50 - x) * .25 : x < 50 ? x + 19 : x - 19}%;top:${t ? y + 16 : y + 1}%"></div>`; });
+    h += seat(p, i, `left:${x}%;top:${y}%`) + `<div class="bt ${t ? '' : 'v'}" data-b="${i}" style="left:${t ? x + (50 - x) * .25 : x < 50 ? x + 18 : x - 18}%;top:${t ? y + 16 : y + (G.pl.length > 6 ? -2 : -1)}%"></div>`; });
   $('seats').innerHTML = h; $('seats').dataset.n = seatKey(); $('myseat').innerHTML = mine; $('hole').innerHTML = '';
 }
 const put = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
@@ -205,8 +209,8 @@ function render() {
     const hc = el.querySelector('.hc'); if (V.phase !== 'draw') { const ox = el.offsetLeft; hc.className = 'hc' + (i === m ? '' : (up ? ' up' : '') + (ox < 70 ? ' L' : ox > $('stage').offsetWidth - 70 ? ' R' : '') + (el.offsetTop < $('stage').offsetHeight * .16 ? ' T' : '')); put(hc, i === m ? '' : up ? G.hole[i].map(c => card(c, mark(c))).join('') : inn ? card(-1) + card(-1) : ''); }
     let x = ''; if (V.btn === i) x += '<div class="db">D</div>'; const t = tags[i]; if (t) x += `<div class="tag ${t[1]}">${esc(t[0])}</div>`; if (eq && eq[i] != null) x += `<div class="eq">${eq[i]}%</div>`;
     let z = el.querySelector('.xt'); if (!z) { z = document.createElement('div'); z.className = 'xt'; el.append(z); } put(z, x);
-    put(betEl(i) !== el ? betEl(i) : null, V.bets[i] ? CHIP() + won(V.bets[i]) : ''); });
-  put($('pot'), V.pot ? CHIP('#e0a21b') + won(V.pot) : ''); put($('bd'), V.board.map(c => card(c, mark(c))).join(''));
+    put(betEl(i) !== el ? betEl(i) : null, V.bets[i] ? pile(V.bets[i], E.LEVELS[V.lvl][1]) + `<b>${won(V.bets[i])}</b>` : ''); });
+  put($('pot'), V.pot ? pile(V.pot, E.LEVELS[V.lvl][1]) + `<b>${won(V.pot)}</b>` : ''); put($('bd'), V.board.map(c => card(c, mark(c))).join(''));
   const mh = m >= 0 && V.dealt && hole ? hole : []; put($('hole'), mh.map(c => card(c, (V.live[m] || V.rev[m] ? '' : 'dim ') + (hit && win.w.includes(m) ? mark(c) : ''))).join(''));
   let r = ''; if (mh.length && V.live[m] && V.board.length) r = E.handName(E.score(mh.concat(V.board))); $('ctl').dataset.r = r; if (r && !win && V.phase === 'bet' && !busy) msg(''); rankLabel(r);
   level();
@@ -253,7 +257,17 @@ function emote(o) {
   if (o.to != null) { const b = seatEl(G.pl.findIndex(x => x.id === o.to)); if (!b || !TH.includes(e)) return; SFX.pop(); fly(`<div style="font-size:44px">${e}</div>`, a, b, 620, 0, 720); return void setTimeout(() => { SFX.splat(); if (!calm) b.querySelector('.av').animate([{ transform: 'none' }, { transform: 'translateX(-9px) rotate(-14deg)' }, { transform: 'translateX(8px) rotate(12deg)' }, { transform: 'none' }], 380); pop(b, e === '🍅' ? '💥' : e, 1); }, 600); }
   if (EM.includes(e)) pop(a, e, 1); else if (PH.includes(e)) pop(a, e, 0); SFX.pop();
 }
-function pop(a, t, big) { const old = document.querySelectorAll('.bub'); if (old.length > 36) old[0].remove(); const n = document.createElement('div'), r = a.getBoundingClientRect(); n.className = 'bub' + (big ? ' e' : ''); n.textContent = t; $('fx').append(n); const w = n.offsetWidth / 2 + 6; n.style.left = Math.min(innerWidth - w, Math.max(w, r.left + r.width / 2 + (Math.random() - .5) * (old.length ? 70 : 0))) + 'px'; n.style.top = Math.max(60, r.top + 8 - (old.length ? Math.random() * 60 : 0)) + 'px'; if (!calm) n.animate([{ opacity: 0, scale: .3 }, { opacity: 1, scale: 1.15, offset: .1 }, { opacity: 1, scale: 1, offset: .16 }, { opacity: 1, translate: '0 -34px', offset: .8 }, { opacity: 0, translate: '0 -70px' }], { duration: 2300 }); setTimeout(() => n.remove(), 2280); }
+function pop(a, t, big, ms = 2300) { const old = document.querySelectorAll('.bub'); if (old.length > 36) old[0].remove(); const n = document.createElement('div'), r = a.getBoundingClientRect(); n.className = 'bub' + (big ? ' e' : ms > 3000 ? ' c' : ''); n.textContent = t; $('fx').append(n); const w = n.offsetWidth / 2 + 6; n.style.left = Math.min(innerWidth - w, Math.max(w, r.left + r.width / 2 + (Math.random() - .5) * (old.length ? 70 : 0))) + 'px'; n.style.top = Math.max(60, r.top + 8 - (old.length ? Math.random() * 60 : 0)) + 'px'; if (!calm) n.animate([{ opacity: 0, scale: .3 }, { opacity: 1, scale: 1.15, offset: .1 }, { opacity: 1, scale: 1, offset: .16 }, { opacity: 1, translate: '0 -34px', offset: .8 }, { opacity: 0, translate: '0 -70px' }], { duration: ms }); setTimeout(() => n.remove(), ms - 20); }
+/* ── 채팅 ── */
+let unread = 0;
+const badge = () => document.querySelectorAll('.nw').forEach(b => { b.hidden = !unread; b.textContent = unread > 9 ? '9+' : unread; });
+function chat(id, name, m) {
+  m = String(m || '').trim().slice(0, 60); if (!m) return; const p = (G ? G.pl : lob.pl).find(x => x.id === id), l = $('log'), d = document.createElement('p'), b = document.createElement('b');
+  b.textContent = p?.name || String(name || '친구').slice(0, 8); d.append(b, m); l.append(d); while (l.children.length > 100) l.firstChild.remove(); l.scrollTop = l.scrollHeight;
+  if ($('csh').hidden) { unread++; badge(); } SFX.pop(); const s = G && !$('game').hidden && seatEl(G.pl.findIndex(x => x.id === id)); if (s) pop(s, m, 0, 4600);
+}
+$('cf').onsubmit = e => { e.preventDefault(); const m = $('ct').value.trim(); $('ct').value = ''; if (!m) return; chat(me, prof.name, m); Net.send({ t: 'chat', m, name: prof.name }); };
+document.querySelectorAll('.cb').forEach(b => b.onclick = () => { $('esh').hidden = $('tsh').hidden = $('vsh').hidden = true; $('csh').hidden = !$('csh').hidden; unread = 0; badge(); if (!$('csh').hidden) { $('log').scrollTop = 1e6; $('ct').focus(); } });
 
 /* ── 첫 화면과 대기실 ── */
 const speeds = (el, c, set) => { // 프리셋 3개 + 블라인드 간격·액션 시간 직접 선택
@@ -266,7 +280,7 @@ const avs = () => { $('avs').innerHTML = AV.map((_, i) => `<button aria-label="�
 const saveProf = () => { prof.name = $('name').value.trim().slice(0, 8) || '나'; LS.set('prof', prof); LS.set('conf', conf); };
 const BN = ['뻥카왕', '콜봇', '올인좌', '타짜곰', '쫄보', '포커페이스', '한방이'];
 const addBot = () => { if (lob.pl.length >= E.MAX) return; const u = lob.pl.map(p => p.name), a = lob.pl.map(p => p.av); lob.pl.push({ id: 'b' + uid(6), bot: true, name: BN.find(n => !u.includes(n)) || '봇', av: [0, 1, 2, 3, 4, 5, 6, 7].find(i => !a.includes(i)) ?? 0 }); };
-function reset() { tok++; code = ''; host = solo = paused = false; HS = G = V = null; q = []; hole = null; lastHost = 0; Net.close(); $('net').hidden = true; }
+function reset() { tok++; $('log').textContent = ''; unread = 0; badge(); code = ''; host = solo = paused = false; HS = G = V = null; q = []; hole = null; lastHost = 0; Net.close(); $('net').hidden = true; }
 function lobby() {
   if (HS || G) return; scr('lobby'); $('inv').hidden = !online; $('url').value = url(); $('addb').hidden = $('start').hidden = $('lsp').hidden = !host; $('start').disabled = lob.pl.length < 2; $('addb').disabled = lob.pl.length >= E.MAX;
   $('pl').innerHTML = lob.pl.map(p => `<li>${face(p.av)}<span>${esc(p.name)}</span><small>${p.id === me ? '나' : p.bot ? '봇' : '입장'}</small>${host && p.id !== me ? `<button data-rm="${esc(p.id)}" aria-label="${esc(p.name)} 내보내기">✕</button>` : ''}</li>`).join('');
@@ -284,7 +298,8 @@ $('url').onclick = e => e.target.select(); $('cp').onclick = e => copyUrl(e.targ
 const goHome = () => { if (code && !host) Net.send({ t: 'bye' }); if (host && !solo) LS.set('host', null); setTimeout(() => { reset(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); home(); }, 120); };
 $('leave').onclick = $('oh').onclick = $('quit').onclick = goHome; $('again').onclick = () => { $('over').hidden = true; startGame(); };
 $('menu').onclick = () => { $('bl').textContent = E.LEVELS.map((l, i) => `${i + 1}: ${won(l[0])}/${won(l[1])}`).join('  ·  '); $('pz').hidden = !host; $('pz').textContent = paused ? '게임 이어하기' : '게임 멈추기'; $('cp').hidden = solo || !online; $('msh').hidden = false; };
-$('pz').onclick = () => { pause(!paused); $('msh').hidden = true; }; const sn = () => $('snd').textContent = mute ? '🔇' : '🔊'; $('snd').onclick = () => { mute = !mute; LS.set('mute', mute); sn(); }; sn();
+$('pz').onclick = () => { pause(!paused); $('msh').hidden = true; }; const sn = () => { $('snd').textContent = mute || !vol ? '🔇' : vol < 40 ? '🔈' : '🔊'; $('vol').value = mute ? 0 : vol; $('vn').textContent = mute ? '꺼짐' : vol + '%'; $('mt').textContent = mute ? '소리 켜기' : '소리 끄기'; gain(); LS.set('mute', mute); LS.set('vol', vol); };
+$('snd').onclick = () => $('vsh').hidden = !$('vsh').hidden; $('vol').oninput = e => { vol = +e.target.value; mute = !vol; sn(); }; $('vol').onchange = () => SFX.chip(); $('mt').onclick = () => { mute = !mute; if (!mute && !vol) vol = 70; sn(); SFX.chip(); }; sn();
 $('em').innerHTML = EM.map(e => `<button>${e}</button>`).join(''); $('ph').innerHTML = PH.map(e => `<button>${e}</button>`).join(''); for (const b of [...$('em').children, ...$('ph').children]) b.onclick = () => { mineEmo({ e: b.textContent }); };
 $('emo').onclick = () => { $('tsh').hidden = true; $('esh').hidden = !$('esh').hidden; }; let target = null; $('th').innerHTML = TH.map(e => `<button>${e}</button>`).join(''); for (const b of $('th').children) b.onclick = () => { mineEmo({ e: b.textContent, to: target }); };
 $('seats').onclick = e => { const s = e.target.closest('.seat'); if (!s || my() < 0) return; const p = G.pl[+s.dataset.s]; target = p.id; $('tt').textContent = p.name + '에게 던지기'; $('esh').hidden = true; $('tsh').hidden = false; };

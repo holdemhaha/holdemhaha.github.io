@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>친구들과 홀덤</title>
-<meta name="claude:search" content="2~8명이 치는 텍사스 홀덤 토너먼트 게임. 1만 칩으로 시작해 블라인드가 올라가고, 블라인드 간격과 액션 시간을 고른다. 친구를 링크로 부르거나 봇과 치며 말풍선과 이모티콘을 날린다. 초록 펠트와 금테를 두른 카지노 테이블과 동물 캐릭터. 노리밋 포커, Texas hold'em poker, sit and go.">
+<meta name="claude:search" content="2~8명이 치는 텍사스 홀덤 토너먼트 게임. 1만 칩으로 시작해 블라인드가 올라가고, 블라인드 간격과 액션 시간을 고른다. 친구를 링크로 부르거나 봇과 치며 채팅과 이모티콘을 날린다. 초록 펠트와 금테를 두른 카지노 테이블과 동물 캐릭터. 노리밋 포커, Texas hold'em poker, sit and go.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta property="og:title" content="친구들과 홀덤"><meta property="og:description" content="한 판 붙자! 링크 누르면 바로 입장">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <style>
-:root{color-scheme:dark;--felt:#0d6b43;--deep:#063523;--rail:#0d0907;--ink:#fbf3df;--soft:#d9c79c;--butter:#f3cb62;--cream:#fff8ec;--cw:clamp(46px,min(16.4vw,8.6vh),92px)}
+:root{color-scheme:dark;--ch:30px;--bf:23px;--pf:33px;--sf:21px;--felt:#0d6b43;--deep:#063523;--rail:#0d0907;--ink:#fbf3df;--soft:#d9c79c;--butter:#f3cb62;--cream:#fff8ec;--cw:clamp(46px,min(16.4vw,8.6vh),92px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{background:var(--carpet);color:var(--ink);font:16px/1.45 'IBM Plex Sans KR',system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -45,7 +45,7 @@ input[type=text]{width:100%;height:50px;border-radius:14px;border:2px solid #fff
 .seat .av{width:52px;height:52px;margin:0 auto -9px;position:relative;border-radius:50%}
 .av svg{width:100%;height:100%;display:block}
 .plate{position:relative;background:#100c0af2;border-radius:12px;padding:3px 4px;line-height:1.2;border:2px solid #8a6a2c}
-.nm{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stk{font:400 17px 'Do Hyeon',sans-serif;color:var(--butter)}
+.nm{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stk{font:400 var(--sf)/1.1 'Do Hyeon',sans-serif;color:var(--butter)}
 .turn .plate{border-color:var(--butter);box-shadow:0 0 0 4px #ffd56640}
 .bar{position:absolute;left:4px;right:4px;bottom:-7px;height:4px;border-radius:4px;background:var(--butter);transform-origin:left;transform:scaleX(0)}
 .out{opacity:.38}.fold .av,.fold .hc{opacity:.35}
@@ -56,12 +56,14 @@ input[type=text]{width:100%;height:50px;border-radius:14px;border:2px solid #fff
 .tag{position:absolute;left:50%;top:-13px;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:700;background:var(--cream);color:#1b1410;border-radius:9px;padding:0 8px;z-index:4}
 .tag.r{background:var(--butter)}.tag.a{background:#ff4b3e;color:#fff}.tag.f{background:#2c2620;color:var(--soft)}
 .eq{position:absolute;right:-7px;bottom:-9px;font:400 18px/1.3 'Do Hyeon',sans-serif;background:#fff;color:#a3132c;border-radius:8px;padding:0 6px;z-index:5}
-.bt{position:absolute;transform:translate(-50%,-50%);z-index:1;font:400 16px/1 'Do Hyeon',sans-serif;display:flex;align-items:center;gap:4px;white-space:nowrap}
-.ch{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,var(--c,#b3202a) 20% 46%,#fff8 47% 52%,#0000 53%),repeating-conic-gradient(#fff 0 22deg,var(--c,#b3202a) 22deg 60deg);box-shadow:0 2px 0 #0008,0 3px 5px #0008;flex:none}
+.bt{position:absolute;transform:translate(-50%,-50%);z-index:2;font:400 var(--bf)/1 'Do Hyeon',sans-serif;display:flex;align-items:center;gap:4px;white-space:nowrap}.bt.v{flex-direction:column;gap:2px}
+.bt b,#pot b{font-weight:400;color:#fff3c4;text-shadow:0 2px 0 #000,0 0 6px #000,0 0 6px #000}
+.pile{display:flex;flex-direction:column-reverse;flex:none}.pile .ch+.ch{margin-bottom:calc(var(--ch)*-.8)}
+.ch{width:var(--ch);height:var(--ch);border-radius:50%;background:radial-gradient(circle,#fff 0 18%,var(--c,#b3202a) 20% 46%,#fff8 47% 52%,#0000 53%),repeating-conic-gradient(#fff 0 22deg,var(--c,#b3202a) 22deg 60deg);box-shadow:0 2px 0 #0008,0 3px 5px #0008;flex:none}
 #mid{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none}
-#pot{display:inline-flex;gap:6px;align-items:center;font:400 24px/1 'Do Hyeon',sans-serif;margin-bottom:8px;min-height:26px}
+#pot{display:inline-flex;gap:6px;align-items:center;font:400 var(--pf)/1 'Do Hyeon',sans-serif;margin-top:7px;min-height:34px}
 #bd{display:flex;justify-content:center;gap:4px;height:calc(var(--cw)*1.42)}
-#msg{min-height:26px;margin-top:6px;font:400 19px/1.3 'Do Hyeon',sans-serif;color:var(--butter)}
+#msg{min-height:26px;margin-bottom:6px;text-shadow:0 2px 0 #000,0 0 6px #000;font:400 19px/1.3 'Do Hyeon',sans-serif;color:var(--butter)}
 .card{width:var(--cw);height:calc(var(--cw)*1.42);border-radius:calc(var(--cw)*.13);background:var(--cream);color:#231317;position:relative;flex:none;box-shadow:0 2px 5px #0006;font:400 calc(var(--cw)*.68)/.86 'Do Hyeon',sans-serif;text-align:left;transition:translate .25s,opacity .25s}
 .card.red{color:#d3152f}.card i{position:absolute;left:9%;top:7%;font-style:normal;letter-spacing:-.06em}
 .card svg{position:absolute;right:8%;bottom:6%;width:54%;fill:currentColor}
@@ -74,7 +76,7 @@ input[type=text]{width:100%;height:50px;border-radius:14px;border:2px solid #fff
 #mine .seat{position:relative;transform:none;width:88px;left:auto;top:auto}
 #hole{display:flex;gap:5px;flex:1;justify-content:center;--cw:clamp(60px,min(21vw,12.4vh),108px)}
 #rank{position:absolute;left:0;right:0;top:-18px;text-align:center;font-weight:600;font-size:14px;pointer-events:none}
-#emo{width:62px;height:56px;padding:0;font-size:26px;flex:none}
+#say{display:grid;gap:6px;flex:none}#say button{width:60px;height:50px;padding:0;font-size:25px}.cb{position:relative}.nw{position:absolute;right:-5px;top:-7px;min-width:22px;height:22px;border-radius:11px;background:#ff4b3e;color:#fff;font:700 13px/22px sans-serif;padding:0 5px}
 #ctl{height:108px;margin-top:8px;display:grid;gap:8px;align-content:end}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .acts button{min-height:56px;padding:4px;font:400 21px/1.1 'Do Hyeon',sans-serif}.acts small{display:block;font-size:16px}
@@ -107,7 +109,7 @@ input[type=range]{flex:1;height:44px;accent-color:var(--butter);margin:0}
 input[type=text],.sp button,.opt button,.pl li{border:1px solid #b98a3366;background:#0b0705b8}
 #felt::before,#felt::after{position:absolute;left:0;right:0;text-align:center;color:#f3cb62;opacity:.3;font-family:'Do Hyeon',sans-serif}
 #felt::before{content:"";inset:11% 10%;border:2px solid #f3cb62;border-radius:inherit}
-#felt::after{content:"TEXAS HOLD’EM";bottom:21%;font-size:clamp(15px,4.6vw,26px);letter-spacing:.12em}
+#felt::after{content:"TEXAS HOLD’EM";bottom:12.5%;font-size:clamp(15px,4.6vw,26px);letter-spacing:.12em}
 .bulb{animation:bl 1.2s infinite}.bulb:nth-of-type(2n){animation-delay:.6s}@keyframes bl{50%{opacity:.35}}
 .pan{position:absolute;left:8px;right:8px;bottom:calc(100% - 6px);z-index:30;background:#17110df5;border-radius:18px;padding:8px 10px 10px;display:grid;gap:8px;max-height:min(34vh,270px);overflow:auto}
 .ph2{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-8px;background:#17110d;z-index:1}.ph2 h2{margin:0;font-size:20px}.pan button{touch-action:manipulation}.em button:active,.ph button:active{transform:scale(.86);background:var(--butter);color:#2a1a02}
@@ -115,6 +117,12 @@ input[type=text],.sp button,.opt button,.pl li{border:1px solid #b98a3366;backgr
 #esh .em{grid-column:1}#esh .ph{grid-column:1;display:grid;grid-auto-flow:column;grid-template:repeat(2,40px)/none;grid-auto-columns:max-content;overflow-x:auto;gap:5px}#esh .em button,#esh .ph button{min-height:40px}#esh .ph button{padding:0 13px}
 #game.many #stage{--cw:clamp(42px,min(13.6vw,7.8vh),80px)}
 @media(max-height:700px){#esh .em{display:grid;grid-auto-flow:column;grid-template:40px/none;grid-auto-columns:44px;overflow-x:auto}#esh .ph{grid-template:40px/none}}
+#game.many{--ch:23px;--bf:18px;--pf:26px}
+@media(max-height:700px){:root{--ch:24px;--bf:19px;--pf:26px;--sf:19px}#pot{min-height:28px}}
+@media(min-width:760px) and (min-height:680px){:root,#game.many{--ch:40px;--bf:30px;--pf:42px;--sf:27px}.seat,#mine .seat{width:124px}.seat .av{width:74px;height:74px}.nm{font-size:16px}.tag{font-size:16px}.hc .card{--cw:38px}.hc.up{bottom:56px}.hc.up.T{bottom:36px}.hc.up .card{--cw:62px}.db{width:30px;height:30px;font-size:20px;line-height:30px}.eq{font-size:23px}#msg{font-size:25px}#lv{font-size:16px}#lv b{font-size:25px}}
+.pan.top{position:fixed;left:50%;right:auto;bottom:auto;top:58px;transform:translateX(-50%);width:min(calc(100% - 16px),520px);max-height:none;z-index:46}.top .sl button{width:auto;font-size:15px;padding:0 14px}#vn{color:var(--butter)}
+#log{height:min(25vh,220px);overflow:auto;display:flex;flex-direction:column;gap:5px;font-size:16px;user-select:text;-webkit-user-select:text}#log p{margin:0;overflow-wrap:anywhere}#log b{color:var(--butter);margin-right:7px}#log:empty::before{content:"아직 대화가 없어요. 먼저 한마디 해보세요.";color:var(--soft)}
+#cf{display:flex;gap:8px}#cf input{flex:1;height:48px;font-size:16px}.bub.c{white-space:normal;width:max-content;max-width:210px;overflow-wrap:anywhere;background:#fff3c4}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="s0" viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-4.500 7.200A5 5 0 1 0 11 17c0 2-.8 3.700-2.500 5h7C13.800 20.700 13 19 13 17a5 5 0 1 0 3.500-7.800A5 5 0 0 0 12 2z"/></symbol>
@@ -142,23 +150,26 @@ input[type=text],.sp button,.opt button,.pl li{border:1px solid #b98a3366;backgr
  <div id="lsp"><span class="lab">게임 속도</span><div class="set" id="sp2"></div></div>
  <button class="go" id="start">게임 시작</button>
  <p class="note" id="ln"></p>
+ <button class="cb">💬 채팅<b class="nw" hidden></b></button>
  <button id="leave">나가기</button>
 </div></section>
 
 <section id="game" hidden>
  <div id="top"><button id="menu" aria-label="메뉴">☰</button><div id="lv"></div><button id="snd" aria-label="소리 켜고 끄기">🔊</button></div>
- <div id="stage"><div id="felt"></div><div id="mid"><div id="pot"></div><div id="bd"></div><div id="msg" aria-live="polite"></div></div><div id="seats"></div></div>
+ <div id="stage"><div id="felt"></div><div id="mid"><div id="msg" aria-live="polite"></div><div id="bd"></div><div id="pot"></div></div><div id="seats"></div></div>
  <div id="me">
  <div class="pan" id="esh" hidden><div class="em" id="em"></div><div class="ph" id="ph"></div><button data-x>닫기</button></div>
  <div class="pan" id="tsh" hidden><div class="ph2"><h2 id="tt"></h2><button data-x>닫기</button></div><div class="em" id="th"></div></div>
- <div id="mine"><div id="myseat"></div><div id="hole"></div><button id="emo" aria-label="이모티콘 보내기">😎</button></div><div id="ctl"></div></div>
+ <div id="mine"><div id="myseat"></div><div id="hole"></div><div id="say"><button id="emo" aria-label="이모티콘 보내기">😎</button><button class="cb" aria-label="채팅 열기">💬<b class="nw" hidden></b></button></div></div><div id="ctl"></div></div>
 </section>
+<div class="pan top" id="vsh" hidden><div class="ph2"><h2>소리 크기 <span id="vn"></span></h2><button data-x>닫기</button></div><div class="sl"><input type="range" id="vol" min="0" max="100" step="5" aria-label="소리 크기"><button id="mt"></button></div></div>
+<div class="pan top" id="csh" hidden><div class="ph2"><h2>채팅</h2><button data-x>닫기</button></div><div id="log" role="log"></div><form id="cf"><input type="text" id="ct" maxlength="60" autocomplete="off" enterkeyhint="send" placeholder="할 말을 적어주세요" aria-label="채팅 입력"><button class="go">보내기</button></form></div>
 <div id="net" hidden role="status"></div>
 <div class="sheet" id="msh" hidden><div><h2>메뉴</h2><button id="pz">게임 멈추기</button><button id="cp">초대 링크 복사</button>
  <h2>적용된 규칙</h2><ul><li>노리밋 텍사스 홀덤 토너먼트, 1만 칩 시작. 칩을 다 잃으면 탈락, 마지막 한 명이 우승</li><li>첫 버튼은 하이카드로 결정, 이후 데드버튼 방식</li><li>둘만 남으면 버튼이 스몰블라인드이고 프리플랍에 먼저 액션</li><li>레벨 3부터 빅블라인드가 전원의 앤티를 대신 냄</li><li>최소 레이즈는 직전 레이즈 폭 이상. 그보다 작은 올인은 액션을 다시 열지 않음</li><li>올인이 콜되면 패를 모두 공개하고, 칩이 다르면 사이드팟으로 나눔</li><li>쇼다운은 마지막 공격자부터 공개, 진 패는 가릴 수 있음</li><li>시간이 다 되면 자동 체크, 체크가 안 되면 폴드</li><li>레벨 4까지는 늦게 들어와도 다음 핸드부터 참가</li></ul>
  <h2>족보 (높은 순)</h2><p>로열 플러시 · 스트레이트 플러시 · 포카드 · 풀하우스 · 플러시 · 스트레이트 · 트리플 · 투페어 · 원페어 · 하이카드</p><h2>블라인드</h2><p id="bl"></p><button id="quit">게임 나가기</button><button data-x class="go">닫기</button></div></div>
 <div class="sheet" id="over" hidden><div><div class="w" id="ow"></div><h2 id="ot"></h2><ul class="pl" id="ol"></ul><p id="os"></p><details id="osp"><summary>다음 판 속도 바꾸기</summary><div class="set" id="sp3"></div></details><button class="go" id="again">한 판 더</button><button id="oh">처음으로</button></div></div>
 <div id="fx"><canvas id="cv"></canvas></div>
-<script src="engine.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="engine.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body></html>
