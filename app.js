@@ -97,7 +97,7 @@ const Net = { cs: [], key: null, topic: '', dup: new Set(), up: 0, gen: 0,
   } };
 /* 방장 승계: 모두가 전체 진행 상태(bak)를 받아 두고, 방장이 사라지면 자리 순서로 가장 앞의 접속자가 이어받는다.
    ep(세대)가 높은 쪽이 진짜 방장이고, 돌아온 옛 방장은 일반 참가자가 된다. */
-let ep = 0, hostId = '', bak = null, hostGone = false, resume = 0, okAt = 0, grace = 0, tickAt = Date.now();
+let ep = 0, hostId = '', bak = null, hostGone = false, resume = 0, leaving = false, legacy = false, joinAt = 0, kicked = new Set(), okAt = 0, grace = 0, tickAt = Date.now();
 const alone = 8000, nameOf = id => lob.pl.find(p => p.id === id)?.name || '';
 const hello = () => { if (!code) return; host ? push() : Net.send({ t: 'join', name: prof.name, av: prof.av }); };
 const roleUI = () => { $('again').hidden = $('osp').hidden = !host; if (host) speeds($('sp3'), () => lob, setLob); };
@@ -114,29 +114,43 @@ function netUI() {
   if (!s && paused && G) s = '방장이 게임을 멈췄어요'; $('net').hidden = !s; $('net').textContent = s;
 }
 function recv(o) {
+  if (leaving) return;
   if (o.t === 'emo') return void (Array.isArray(o.L) ? o.L : []).slice(0, 20).forEach((x, i) => setTimeout(() => x && emote(x), i * 45));
   if (solo) return; if (o.t !== 'bye') seen[o.from] = Date.now();
   if (o.t === 'chat') return chat(o.from, o.name, o.m);
   if (o.t === 'st') return gotState(o);
   if (o.t === 'bye') { seen[o.from] = -1; if (o.from === hostId && !host) { hostGone = true; tick(); } }
   if (!host) return;
-  if (o.t === 'join') join(o); else if (o.t === 'bye') { if (HS) { if (!busy && HS.pl[HS.turn]?.id === o.from) drive(); } else { lob.pl = lob.pl.filter(p => p.id !== o.from); push(); lobby(); } }
+  if (o.t === 'join') { if (o.auto && kicked.has(o.from)) return; kicked.delete(o.from); join(o); } else if (o.t === 'bye') { if (HS) { if (!busy && HS.pl[HS.turn]?.id === o.from) drive(); } else { lob.pl = lob.pl.filter(p => p.id !== o.from); push(); lobby(); } }
   else if (o.t === 'act' && HS && o.v === HS.v && HS.pl[HS.turn]?.id === o.from) hostDo(E.act(HS, HS.turn, o.k, o.to));
   else if (o.t === 'show' && HS) hostDo(E.show(HS, HS.pl.findIndex(p => p.id === o.from)), true);
 }
 function gotState(o) {
+  if (!o.ep) { // 예전 버전 화면을 켜둔 방장: 승계만 빼고 그대로 참가할 수 있게 한다
+    if (host || (hostId && !legacy && Date.now() - lastHost < alone)) return; legacy = true; hostId = o.from; resume = 0; lastHost = Date.now(); paused = o.pz; if (o.lob) lob = o.lob; if (o.lvAt != null) lvEnd = Date.now() + o.lvAt; netUI(); rejoin();
+    if (o.S) take(o.S, o.holes?.[me], o.all); else if (!o.beat) { G = null; lobby(); } return;
+  }
+  if (legacy) { legacy = false; hostId = ''; }
   if (!(o.ep > 0) || o.ep < ep || (o.ep === ep && hostId && o.from !== hostId && o.from > hostId)) { if (host) push(); return; }
   const change = !!hostId && (o.from !== hostId || o.ep !== ep), moved = !!hostId && o.from !== hostId; if (host) demote();
-  ep = o.ep; hostId = o.from; hostGone = false; resume = 0; lastHost = Date.now(); paused = o.pz; if (o.lob) lob = o.lob; if (o.lvAt != null) lvEnd = Date.now() + o.lvAt; bak = o.F || null; netUI(); if (change) roleUI();
+  ep = o.ep; hostId = o.from; hostGone = false; resume = 0; lastHost = Date.now(); paused = o.pz; if (o.lob) lob = o.lob; if (o.lvAt != null) lvEnd = Date.now() + o.lvAt; bak = o.F || null; netUI(); rejoin(); if (change) roleUI();
   if (o.F) { const S = o.F; take(red(S), S.hole[S.pl.findIndex(p => p.id === me)], S.hole, change && !!G); } else if (!o.beat || change) { G = null; lobby(); }
   if (moved) banner((nameOf(hostId) || '다른 사람') + ' 님이 방장', 1, 1500);
 }
+function rejoin() { // 입장 신호가 유실됐으면 다시 보낸다
+  if (host || lob.pl.some(p => p.id === me) || Date.now() - joinAt < 2500) return; joinAt = Date.now(); Net.send({ t: 'join', name: prof.name, av: prof.av, auto: 1 });
+}
+function openRoom() { // 링크는 있는데 방장이 없는 방: 기다리던 사람 중 한 명이 방을 연다 (진짜 방장이 돌아오면 ep가 낮아 양보)
+  ep = .5; hostId = me; host = true; lob = { pl: [{ id: me, name: prof.name, av: prof.av }], ...conf }; push(); netUI(); lobby(); banner('방장이 없어서 내가 방장', 1, 1800);
+}
+const waiting = () => [me, ...Object.keys(seen).filter(k => Date.now() - seen[k] < alone)].sort()[0] === me;
 function tick() {
-  const now = Date.now(); if (now - tickAt > 2500) grace = now; tickAt = now; if (!code || solo) return; // 폰이 잠들었다 깨면 다시 기다린다
+  const now = Date.now(); if (now - tickAt > 2500) grace = now; tickAt = now; if (!code || solo || leaving) return; // 폰이 잠들었다 깨면 다시 기다린다
   if (Net.ok()) okAt ||= now; else { okAt = 0; grace = now; }
   if (host && HS && !busy && !paused && HS.phase === 'bet' && offV !== HS.v && isOff(HS.pl[HS.turn])) drive(); // 자기 차례에 끊기면 오래 기다리지 않는다
   if (!host) { if (resume) { if (okAt && now - okAt > 2500 || now - resume > 7000) takeover(); }
-    else if (hostId && okAt && lob.pl.some(p => p.id === me) && (hostGone || now - Math.max(lastHost, grace) > alone) && nextHost() === me) takeover(); }
+    else if (!hostId && okAt && now - Math.max(okAt, grace) > 9000 && waiting()) openRoom();
+    else if (hostId && !legacy && okAt && lob.pl.some(p => p.id === me) && (hostGone || now - Math.max(lastHost, grace) > alone) && nextHost() === me) takeover(); }
   netUI();
 }
 setInterval(tick, 1000);
@@ -312,11 +326,11 @@ const avs = () => { $('avs').innerHTML = AV.map((_, i) => `<button aria-label="�
 const saveProf = () => { prof.name = $('name').value.trim().slice(0, 8) || '나'; LS.set('prof', prof); LS.set('conf', conf); };
 const BN = ['뻥카왕', '콜봇', '올인좌', '타짜곰', '쫄보', '포커페이스', '한방이'];
 const addBot = () => { if (lob.pl.length >= E.MAX) return; const u = lob.pl.map(p => p.name), a = lob.pl.map(p => p.av); lob.pl.push({ id: 'b' + uid(6), bot: true, name: BN.find(n => !u.includes(n)) || '봇', av: [0, 1, 2, 3, 4, 5, 6, 7].find(i => !a.includes(i)) ?? 0 }); };
-function reset() { tok++; $('log').textContent = ''; unread = 0; badge(); code = ''; host = solo = paused = false; HS = G = V = null; q = []; hole = spy = null; lastHost = 0; ep = 0; hostId = ''; bak = null; hostGone = false; resume = okAt = 0; seen = {}; Net.close(); $('net').hidden = true; }
+function reset() { tok++; $('log').textContent = ''; unread = 0; badge(); code = ''; host = solo = paused = false; HS = G = V = null; q = []; hole = spy = null; lastHost = 0; ep = 0; hostId = ''; bak = null; hostGone = legacy = leaving = false; resume = okAt = joinAt = 0; seen = {}; kicked.clear(); Net.close(); $('net').hidden = true; }
 function lobby() {
   if (HS || G) return; scr('lobby'); $('inv').hidden = !online; $('url').value = url(); $('addb').hidden = $('start').hidden = $('lsp').hidden = !host; $('start').disabled = lob.pl.length < 2; $('addb').disabled = lob.pl.length >= E.MAX;
   $('pl').innerHTML = lob.pl.map(p => `<li>${face(p.av)}<span>${esc(p.name)}</span><small>${p.id === me ? '나' : p.bot ? '봇' : '입장'}</small>${host && p.id !== me ? `<button data-rm="${esc(p.id)}" aria-label="${esc(p.name)} 내보내기">✕</button>` : ''}</li>`).join('');
-  $('pl').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { lob.pl = lob.pl.filter(p => p.id !== b.dataset.rm); push(); lobby(); });
+  $('pl').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { kicked.add(b.dataset.rm); lob.pl = lob.pl.filter(p => p.id !== b.dataset.rm); push(); lobby(); });
   $('ln').textContent = host ? '방장이 나가도 다음 사람이 이어받아서 게임이 계속돼요.' : lob.min ? `블라인드 ${lob.min}분마다 업 · 액션 ${lob.sec}초. 방장이 시작하면 바로 들어가요.` : '방에 들어가는 중…'; if (host) speeds($('sp2'), () => lob, setLob);
 }
 async function openNet() { try { await Net.open(code); } catch { $('net').hidden = false; $('net').textContent = '접속 모듈을 불러오지 못했어요. 새로고침해 주세요.'; } netUI(); }
@@ -332,7 +346,7 @@ $('addb').onclick = () => { addBot(); push(); lobby(); }; $('start').onclick = s
 const copyUrl = async b => { const t = b.textContent; try { await navigator.clipboard.writeText(url()); b.textContent = '복사했어요'; } catch { b.textContent = '아래 주소를 길게 눌러 복사하세요'; } setTimeout(() => b.textContent = t, 1600); };
 $('share').onclick = async () => { if (navigator.share) { try { return await navigator.share({ title: '친구들과 홀덤', text: '홀덤 한 판 붙자! 링크 누르면 바로 입장', url: url() }); } catch (e) { if (e.name === 'AbortError') return; } } copyUrl($('share')); };
 $('url').onclick = e => e.target.select(); $('cp').onclick = e => copyUrl(e.target);
-const goHome = () => { if (code) Net.send({ t: 'bye' }); if (host && !solo) LS.set('host', null); setTimeout(() => { reset(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); home(); }, 120); };
+const goHome = () => { if (code) Net.send({ t: 'bye' }); leaving = true; if (host && !solo) LS.set('host', null); setTimeout(() => { reset(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); home(); }, 120); };
 $('leave').onclick = $('oh').onclick = $('quit').onclick = goHome; $('again').onclick = () => { $('over').hidden = true; startGame(); };
 $('menu').onclick = () => { $('bl').textContent = E.LEVELS.map((l, i) => `${i + 1}: ${won(l[0])}/${won(l[1])}`).join('  ·  '); $('pz').hidden = !host; $('pz').textContent = paused ? '게임 이어하기' : '게임 멈추기'; $('cp').hidden = solo || !online; $('msh').hidden = false; };
 $('pz').onclick = () => { pause(!paused); $('msh').hidden = true; }; const sn = () => { $('snd').textContent = mute || !vol ? '🔇' : vol < 40 ? '🔈' : '🔊'; $('vol').value = mute ? 0 : vol; $('vn').textContent = mute ? '꺼짐' : vol + '%'; $('mt').textContent = mute ? '소리 켜기' : '소리 끄기'; gain(); LS.set('mute', mute); LS.set('vol', vol); };
