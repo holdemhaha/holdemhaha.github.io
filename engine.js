@@ -1,7 +1,7 @@
 /* 텍사스 홀덤 토너먼트 규칙 엔진 2~8명 (화면과 무관한 순수 로직)
    카드: 0..51, 숫자 = c>>2 (0=2 … 12=A), 무늬 = c&3 (0♣ 1♦ 2♥ 3♠) */
 var E = (() => {
-  const UNIT = 50, START = 10000, MAX = 8;
+  const UNIT = 50, START = 10000, MAX = 8, LATE = 4, BACK = 300e3;
   const LEVELS = [[50,100,0],[100,200,0],[150,300,300],[200,400,400],[300,600,600],[400,800,800],
     [500,1000,1000],[600,1200,1200],[800,1600,1600],[1000,2000,2000],[1500,3000,3000],
     [2000,4000,4000],[3000,6000,6000],[4000,8000,8000],[5000,10000,10000]];
@@ -80,14 +80,38 @@ var E = (() => {
     const n = pl.length, d = shuffle(), z = v => Array(n).fill(v);
     const S = { g: now + '-' + rnd(1e6), v: 1, cfg: copy(cfg), start: now, pl: copy(pl), phase: 'draw', hand: 0,
       st: z(START), bets: z(0), put: z(0), live: z(false), rev: z(false), place: z(0), pot: 0, board: [], street: 0, turn: -1,
-      btn: -1, sb: -1, bb: -1, lvl: 0, dealt: false, allin: false, hole: z(0).map(() => []), ev: [], rec: { big: 0, best: 0, who: -1 } };
+      btn: -1, sb: -1, bb: -1, lvl: 0, dealt: false, allin: false, hole: z(0).map(() => []), ev: [], outs: [], kept: {}, gone: {}, away: {}, rec: { big: 0, best: 0, who: -1 } };
     const c = d.slice(0, n); S.btn = c.indexOf(Math.max(...c)); // 하이카드로 첫 버튼 (동률이면 ♠>♥>♦>♣)
     ev(S, 'draw', { c }); return S;
   }
-  function addPlayer(S0, p) { // 레이트 레지스트레이션
-    const S = copy(S0); S.ev = []; S.v++; S.pl.push(copy(p));
-    S.st.push(START); S.bets.push(0); S.put.push(0); S.live.push(false); S.rev.push(false); S.place.push(0); S.hole.push([]); return S;
+  /* 순위는 탈락 순서(outs)에서 계산한다. 중간 참가·복귀로 인원이 늘어도 겹치지 않는다 */
+  const rank = S => { S.place = S.pl.map(() => 0); S.outs.forEach((i, k) => S.place[i] = S.pl.length - k); if (S.phase === 'over') S.place[alive(S)[0]] = 1; };
+  const unOut = (S, i) => { S.outs = S.outs.filter(x => x !== i); delete S.kept[i]; delete S.gone[i]; };
+  const canBack = (S, i, t) => S.phase !== 'over' && S.kept[i] > 0 && (S.lvl < LATE || t - (S.away[i] || 0) < BACK);
+  const norm = S => { if (!S.outs) { S.outs = S.place.map((p, i) => [p, i]).filter(x => x[0] > 1).sort((a, b) => b[0] - a[0]).map(x => x[1]); S.kept = {}; S.gone = {}; S.away = {}; } return S; };
+  const canSeat = S => S.lvl < LATE && S.phase !== 'over' && (S.pl.length < MAX || Object.keys(S.kept).length > 0);
+  function addPlayer(S0, p) { // 중간 참가 (핸드 사이에만). 꽉 찼으면 퇴장한 사람 자리에 앉는다
+    const S = copy(S0); S.ev = []; S.v++; let i = S.pl.length;
+    if (i >= MAX) { i = +Object.keys(S.kept)[0]; unOut(S, i); }
+    S.pl[i] = copy(p); S.st[i] = START; S.bets[i] = 0; S.put[i] = 0; S.live[i] = false; S.rev[i] = false; S.hole[i] = []; rank(S); return S;
   }
+  function eject(S0, i, now = 0) { // 나가거나 끊긴 사람 퇴장. 칩은 따로 보관했다가 돌아오면 돌려준다
+    if (S0.phase === 'over' || S0.outs.includes(i) || S0.gone[i] || S0.kept[i] != null) return null;
+    const S = begin(S0), mid = S.phase === 'bet'; S.away[i] = now;
+    if (mid && S.live[i] && !S.st[i]) { S.gone[i] = true; ev(S, 'gone', { p: i }); return S; } // 이미 올인: 승부는 끝까지 보고 퇴장
+    S.kept[i] = S.st[i]; S.st[i] = 0;
+    if (!mid) { S.outs.push(i); settle(S); ev(S, 'gone', { p: i }); return S; }
+    const was = S.live[i], t = S.turn; S.live[i] = false; ev(S, 'gone', { p: i }); if (!was) return S;
+    S.turn = -1; if (lives(S).length < 2) close(S); else if (t !== i && needs(S, t)) { S.turn = t; ev(S, 'turn'); } else go(S, t);
+    return S;
+  }
+  function comeBack(S0, i, t = 0) { // 퇴장했던 사람 복귀: 남아 있던 칩 그대로, 다음 핸드부터
+    if (S0.phase === 'over') return null; const S = begin(S0);
+    if (S.gone[i]) { delete S.gone[i]; ev(S, 'ret', { p: i }); return S; }
+    if (!canBack(S, i, t)) return null;
+    S.st[i] = S.kept[i]; unOut(S, i); rank(S); ev(S, 'ret', { p: i }); return S;
+  }
+  const settle = S => { S.phase = alive(S).length > 1 ? (S.phase === 'draw' ? 'draw' : 'done') : 'over'; rank(S); };
   const levelAt = (S, now) => Math.min(LEVELS.length - 1, Math.max(0, Math.floor((now - S.start) / (S.cfg.min * 60e3))));
   const begin = S0 => { const S = copy(S0); S.v++; S.ev = []; return S; };
   const pay = (S, p, n) => { S.st[p] -= n; S.bets[p] += n; S.put[p] += n; };
@@ -145,7 +169,7 @@ var E = (() => {
   }
   function close(S) {
     const o = S.bets.map((b, i) => i).sort((a, b) => S.bets[b] - S.bets[a]), x = S.bets[o[0]] - S.bets[o[1]];
-    if (x > 0) { S.bets[o[0]] -= x; S.put[o[0]] -= x; S.st[o[0]] += x; ev(S, 'back', { p: o[0], amt: x }); } // 콜 안 된 금액 반환
+    if (x > 0 && S.live[o[0]]) { S.bets[o[0]] -= x; S.put[o[0]] -= x; S.st[o[0]] += x; ev(S, 'back', { p: o[0], amt: x }); } // 콜 안 된 금액 반환
     const sum = S.bets.reduce((a, b) => a + b, 0);
     if (sum) { S.pot += sum; S.bets.fill(0); ev(S, 'collect'); }
     const L = lives(S); if (L.length === 1) return award(S, null);
@@ -186,10 +210,10 @@ var E = (() => {
       S.pot -= amt; if (sc && m > S.rec.best) { S.rec.best = m; S.rec.who = w[0]; }
       ev(S, 'win', { w, got, amt, side: q, n: P.length, name: sc ? handName(m) : '', cat: sc ? cat(m) : -1, hit: sc ? [...new Set(w.flatMap(i => best5(S.hole[i].concat(S.board))))] : [] });
     }
-    const A = alive(S), bust = S.st.map((x, i) => i).filter(i => !S.st[i] && !S.place[i]).sort((a, b) => S.st0[b] - S.st0[a]);
-    bust.forEach((i, k) => S.place[i] = A.length + 1 + k); // 동시 탈락은 시작 칩이 많은 쪽이 상위
-    S.phase = A.length > 1 ? 'done' : 'over'; if (A.length === 1) S.place[A[0]] = 1;
-    ev(S, 'end', { bust });
+    for (const k of Object.keys(S.gone)) { if (S.st[k] && alive(S).length > 1) { S.kept[k] = S.st[k]; S.st[k] = 0; } delete S.gone[k]; }
+    const bust = S.st.map((x, i) => i).filter(i => !S.st[i] && !S.outs.includes(i)).sort((a, b) => S.st0[a] - S.st0[b]);
+    S.outs.push(...bust); settle(S); // 동시 탈락은 시작 칩이 많은 쪽이 상위
+    ev(S, 'end', { bust: bust.filter(i => S.kept[i] == null) });
   }
   function show(S0, p) { if (!['done', 'over'].includes(S0.phase) || !S0.hole[p] || !S0.hole[p].length || S0.rev[p]) return null; const S = begin(S0); S.rev[p] = true; ev(S, 'peek', { p }); return S; }
   function bot(S, p) { // 간단한 봇: 몬테카를로 승률 + 팟오즈 + 가끔 블러프
@@ -209,6 +233,6 @@ var E = (() => {
     const risky = L.call > S.st[p] * .4;
     return q > odds + (risky ? .12 : .02) ? ['call'] : ['fold'];
   }
-  return { UNIT, START, MAX, LEVELS, RN, CAT, score, cat, handName, best5, equity, newGame, addPlayer, deal, act, legal, levelAt, show, bot, pots };
+  return { UNIT, START, MAX, LATE, canSeat, canBack, norm, eject, comeBack, LEVELS, RN, CAT, score, cat, handName, best5, equity, newGame, addPlayer, deal, act, legal, levelAt, show, bot, pots };
 })();
 if (typeof module !== 'undefined') module.exports = E;
